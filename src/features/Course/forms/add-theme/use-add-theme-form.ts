@@ -8,6 +8,7 @@ import { courseQueries } from "entities/Course/model/services/courseQueryFactory
 import { useFormParam } from "shared/hooks";
 import { useCourseId } from "shared/lib/navigation/hidden-ids";
 import {
+  isAntiplagiatThemeType,
   isAutoFilledThemeType,
   isGradableThemeType,
   isTestThemeType,
@@ -54,6 +55,16 @@ export const useAddThemeForm = () => {
     return allTests;
   }, [allTests]);
 
+  const applyAntiplagFields = () => {
+    setValue("title", "Антиплагиат", { shouldValidate: true, shouldDirty: true });
+    setValue("description", "антиплагиат", { shouldValidate: true, shouldDirty: true });
+    setValue("opening_date", null, { shouldDirty: true });
+    setValue("deadline", null, { shouldDirty: true });
+    setValue("locked", false, { shouldDirty: true });
+    setValue("max_points", 100);
+    setValue("week", 1);
+  };
+
   const applyAutoFields = (typeLabel: string) => {
     const courseName = courseDetails?.discipline_name || "";
     const isModule = typeLabel === TYPE_LABELS.md;
@@ -85,7 +96,9 @@ export const useAddThemeForm = () => {
     const nextType = resolveThemeTypeLabel(typeParam);
     setSelectedType(nextType);
     setValue("type_less", nextType, { shouldValidate: true });
-    if (isAutoFilledThemeType(nextType)) {
+    if (isAntiplagiatThemeType(nextType)) {
+      applyAntiplagFields();
+    } else if (isAutoFilledThemeType(nextType)) {
       applyAutoFields(nextType);
     } else if (!isGradableThemeType(nextType)) {
       setValue("locked", false);
@@ -100,7 +113,9 @@ export const useAddThemeForm = () => {
     setValue("type_less", value, { shouldValidate: true });
     clearErrors();
 
-    if (isAutoFilledThemeType(value)) {
+    if (isAntiplagiatThemeType(value)) {
+      applyAntiplagFields();
+    } else if (isAutoFilledThemeType(value)) {
       applyAutoFields(value);
     } else if (!isGradableThemeType(value)) {
       setValue("locked", false);

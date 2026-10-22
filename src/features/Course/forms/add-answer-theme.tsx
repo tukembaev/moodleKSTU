@@ -4,7 +4,7 @@ import { Button } from "shared/shadcn/ui/button";
 import { Input } from "shared/shadcn/ui/input";
 
 import { courseQueries } from "entities/Course/model/services/courseQueryFactory";
-import { isGradableThemeType } from "features/Course/forms/add-theme/add-theme-constants";
+import { isGradableThemeType, isAntiplagiatThemeType } from "features/Course/forms/add-theme/add-theme-constants";
 
 import { useFormParam } from "shared/hooks";
 import { Card } from "shared/shadcn/ui/card";
@@ -37,6 +37,7 @@ const Add_Answer_Theme = () => {
   });
   const theme = courseDetails?.detail?.find((item) => item.id === taskId);
   const canUpload = !theme || isGradableThemeType(theme.type_less);
+  const isAntiplag = Boolean(theme && isAntiplagiatThemeType(theme.type_less));
 
   useEffect(() => {
     setValue("task", taskId || "");
@@ -55,8 +56,12 @@ const Add_Answer_Theme = () => {
       toast.error(t("Можно загрузить только PDF или изображения"));
     }
     if (!accepted.length) return;
+    const acceptedFiles =
+      isAntiplag && accepted.length > 1
+        ? (toast.error(t("Можно отправить только один файл")), accepted.slice(0, 1))
+        : accepted;
 
-    accepted.forEach((file, index) => {
+    acceptedFiles.forEach((file, index) => {
       formData.append(`list_files[${index}]`, file, file.name);
     });
     formData.append("task", task || taskId || "");
@@ -80,11 +85,11 @@ const Add_Answer_Theme = () => {
         <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4">
           <div className="flex flex-col gap-2">
             <FieldLabel htmlFor="file">
-              {t("Материалы (выберите несколько файлов)")}
+{isAntiplag ? t("Материал (выберите 1 файл)") : t("Материалы (выберите несколько файлов)")}
             </FieldLabel>
             <Input
               type="file"
-              multiple
+              multiple={!isAntiplag}
               accept={MATERIAL_FILE_ACCEPT}
               {...register("list_files", {
                 validate: (value) => {
@@ -98,7 +103,7 @@ const Add_Answer_Theme = () => {
               })}
             />
             <p className="text-xs text-muted-foreground">
-              {t("Можно загрузить PDF или изображение. Рекомендуется PDF.")}
+{isAntiplag ? t("Для Антиплагиата разрешён только 1 файл (.pdf, .docx, .doc и т.д.)") : t("Можно загрузить PDF или изображение. Рекомендуется PDF.")}
             </p>
           </div>
 

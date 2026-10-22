@@ -7,6 +7,7 @@ import {
   CalendarDays,
   ChevronRight,
   LogOutIcon,
+  ShieldCheck,
   UserCircleIcon,
 } from "lucide-react";
 import { useEffect } from "react";
@@ -113,11 +114,18 @@ export function MobileProfileSheet({
           onClick={() => go(RoutePath[AppRoutes.COURSES])}
         />
         {!auth.isStudent && canSeeWorkload && (
-          <MenuRow
-            icon={BriefcaseBusiness}
-            label={t("Нагрузка")}
-            onClick={() => go(RoutePath[AppRoutes.WORKLOAD])}
-          />
+          <>
+            <MenuRow
+              icon={BriefcaseBusiness}
+              label={t("Нагрузка")}
+              onClick={() => go(RoutePath[AppRoutes.WORKLOAD])}
+            />
+            <MenuRow
+              icon={ShieldCheck}
+              label={t("Антиплагиат")}
+              onClick={() => go(RoutePath[AppRoutes.ANTIPLAGIAT])}
+            />
+          </>
         )}
       </nav>
 

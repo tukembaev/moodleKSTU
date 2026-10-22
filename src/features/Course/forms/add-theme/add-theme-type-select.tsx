@@ -25,13 +25,22 @@ interface AddThemeTypeSelectProps {
   value: string;
   onChange: (value: string) => void;
   error?: string;
+  showAntiplag?: boolean;
 }
 
-export const ThemeTypeSelectItems = () => {
+export const ThemeTypeSelectItems = ({
+  showAntiplag = false,
+}: {
+  showAntiplag?: boolean;
+}) => {
   const { t } = useTranslation();
+  const keys = showAntiplag
+    ? [...TYPE_SELECT_ORDER, "antiplag" as const]
+    : TYPE_SELECT_ORDER;
+
   return (
     <>
-      {TYPE_SELECT_ORDER.map((key) => (
+      {keys.map((key) => (
         <SelectItem key={key} value={TYPE_LABELS[key]}>
           {t(TYPE_LABELS[key])}
         </SelectItem>
@@ -44,6 +53,7 @@ export const AddThemeTypeSelect = ({
   value,
   onChange,
   error,
+  showAntiplag = false,
 }: AddThemeTypeSelectProps) => {
   const { t } = useTranslation();
   return (
@@ -59,7 +69,7 @@ export const AddThemeTypeSelect = ({
           position="item-aligned"
           className={themeTypeSelectContentClassName}
         >
-          <ThemeTypeSelectItems />
+          <ThemeTypeSelectItems showAntiplag={showAntiplag} />
         </SelectContent>
       </Select>
       {error && <span className="text-xs text-red-500">{error}</span>}

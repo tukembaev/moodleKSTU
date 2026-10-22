@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from "shared/shadcn/ui/select";
 import { ThemeTypeSelectItems } from "./add-theme/add-theme-type-select";
+import { useHasAntiplagiatPermission } from "entities/User";
 import {
   Dialog,
   DialogContent,
@@ -76,6 +77,7 @@ export const EditTaskForm = ({
   taskData,
 }: EditTaskFormProps) => {
   const { t } = useTranslation();
+  const { hasAccess: hasAntiplag } = useHasAntiplagiatPermission();
   const { mutate: editTheme, isPending } = courseQueries.edit_theme();
   const {
     register,
@@ -256,7 +258,7 @@ export const EditTaskForm = ({
                   <SelectValue placeholder={t("Выберите тип занятия")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <ThemeTypeSelectItems />
+                  <ThemeTypeSelectItems showAntiplag={hasAntiplag} />
                 </SelectContent>
               </Select>
               {errors.type_less && (

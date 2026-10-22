@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "shared/hooks";
-import { hasPermission } from "../lib/permissions";
+import { hasAntiplagiatAccess, hasPermission } from "../lib/permissions";
 import { userQueries } from "./userQueryFactory";
 
 export function useHasPermission(permission: string) {
@@ -14,5 +14,28 @@ export function useHasPermission(permission: string) {
   return {
     hasAccess: hasPermission(me?.permissions, permission),
     isLoading: enabled && isPending,
+  };
+}
+
+export function useHasAntiplagiatPermission() {
+  const auth = useAuth();
+  const enabled = auth.isAuthenticated;
+  const { data: me, isPending: isMePending } = useQuery({
+    ...userQueries.me(),
+    enabled,
+  });
+  const { data: profile, isPending: isProfilePending } = useQuery({
+    ...userQueries.user(Number(me?.id) || 0),
+    enabled: Boolean(enabled && me?.id),
+  });
+
+  const hasAccess = hasAntiplagiatAccess(
+    me?.permissions,
+    profile?.custom_permission
+  );
+
+  return {
+    hasAccess,
+    isLoading: enabled && (isMePending || isProfilePending),
   };
 }

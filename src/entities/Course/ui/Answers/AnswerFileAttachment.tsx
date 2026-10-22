@@ -26,6 +26,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "shared/shadcn/ui/dialog";
+import { AntiplagiatBadge } from "entities/Antiplagiat/ui/AntiplagiatBadge";
+import { LuShieldCheck } from "react-icons/lu";
+import { Button } from "shared/shadcn/ui/button";
 
 function markRead(fileId: string, onRead?: () => void) {
   makeIsRead(fileId).then(() => onRead?.());
@@ -37,12 +40,20 @@ export function AnswerFileAttachment({
   markAsReadOnOpen = false,
   onRead,
   className,
+  answersQueryKey,
+  onSendToAntiplag,
+  isAntiplagiatTheme = false,
 }: {
+  onSendToAntiplag?: (fileId: string) => void;
   file: FileAnswer;
   canDelete?: boolean;
   markAsReadOnOpen?: boolean;
   onRead?: () => void;
   className?: string;
+  /** QueryKey для инвалидации после обновления Антиплагиат */
+  answersQueryKey?: unknown[];
+  /** Показывать badge/кнопку антиплагиата только для тем типа Антиплагиат */
+  isAntiplagiatTheme?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const { mutate: deleteFile, isPending: isDeleting } =
@@ -105,6 +116,27 @@ export function AnswerFileAttachment({
         <AttachmentTitle>{file.file_names}</AttachmentTitle>
       </UseTooltip>
       <AttachmentDescription>{description}</AttachmentDescription>
+      {isAntiplagiatTheme && file.antiplagiat ? (
+        <AntiplagiatBadge
+          ap={file.antiplagiat}
+          answersQueryKey={answersQueryKey}
+          className="mt-1"
+        />
+      ) : isAntiplagiatTheme && onSendToAntiplag ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-6 gap-1 px-2 text-[11px] text-primary border-primary/30 hover:bg-primary/10 mt-1 self-start shadow-xs"
+          onClick={(e) => {
+            e.stopPropagation();
+            onSendToAntiplag(file.id);
+          }}
+        >
+          <LuShieldCheck className="size-3" />
+          {t("Отправить на Антиплагиат")}
+        </Button>
+      ) : null}
     </AttachmentContent>
   );
 

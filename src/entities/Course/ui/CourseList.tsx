@@ -19,7 +19,7 @@ import { openCourse } from "shared/lib/navigation/hidden-ids";
 import { Avatar, AvatarFallback, AvatarImage } from "shared/shadcn/ui/avatar";
 import { Badge } from "shared/shadcn/ui/badge";
 import { Button } from "shared/shadcn/ui/button";
-import { Progress } from "shared/shadcn/ui/progress";
+
 import {
   Tabs,
   TabsContent,
@@ -51,15 +51,6 @@ const statValue = (value?: number) =>
 const formatScore = (value: number) =>
   Number.isInteger(value) ? String(value) : value.toFixed(1);
 
-const studentProgressPercent = (
-  stats: CourseAcademicPerformance | undefined,
-  course: Course
-) => {
-  const earned = statValue(stats?.student_points ?? course.course_points);
-  const total = statValue(stats?.points_total ?? course.max_points);
-  if (total <= 0) return 0;
-  return Math.min(100, Math.round((earned / total) * 100));
-};
 
 const StatChip = ({
   value,
@@ -120,7 +111,6 @@ const CoursePerformance = ({
             hint={t("Баллы студента / всего баллов")}
           />
         </div>
-        <Progress value={studentProgressPercent(stats, course)} className="h-1.5" />
       </div>
     );
   }

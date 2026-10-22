@@ -223,6 +223,37 @@ export interface CourseAllMaterials {
     updated_at?: string;
   }>;
 }
+/** \u0421\u0442\u0430\u0442\u0443\u0441 \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 \u0444\u0430\u0439\u043b\u0430 \u0432 \u0441\u0438\u0441\u0442\u0435\u043c\u0435 \u0410\u043d\u0442\u0438\u043f\u043b\u0430\u0433\u0438\u0430\u0442 */
+export type AntiplagiatStatus =
+  | "PENDING"
+  | "CHECKING"
+  | "READY"
+  | "FAILED"
+  | "UNSUPPORTED";
+
+export interface AntiplagiatCheck {
+  id: string;
+  doc_id: number | null;
+  status: AntiplagiatStatus;
+  status_display: string;
+  plagiarism_percent: string | null;
+  legal_percent: string | null;
+  self_cite_percent: string | null;
+  originality_percent: string | null;
+  is_suspicious: boolean;
+  fail_details: string | null;
+  can_refresh: boolean;
+  can_retry: boolean;
+  report_links: {
+    full_editable?: string | null;
+    full_readonly?: string | null;
+    short?: string | null;
+    summary?: string | null;
+  } | null;
+  pdf_report_url: string | null;
+  certificate_url: string | null;
+}
+
 export interface FileAnswer {
   id: string;
   file: string;
@@ -237,6 +268,8 @@ export interface FileAnswer {
   is_current?: boolean;
   can_resubmit?: boolean;
   can_delete?: boolean;
+  /** \u0414\u0430\u043d\u043d\u044b\u0435 \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 \u0410\u043d\u0442\u0438\u043f\u043b\u0430\u0433\u0438\u0430\u0442 (\u0435\u0441\u043b\u0438 \u0435\u0441\u0442\u044c) */
+  antiplagiat?: AntiplagiatCheck | null;
 }
 
 export interface TaskSubmission {

@@ -9,7 +9,7 @@ import { TeacherGradeComment } from "entities/Course/lib/teacherComment";
 import { courseQueries } from "entities/Course/model/services/courseQueryFactory";
 import { FileAnswer } from "entities/Course/model/types/course";
 import { remarksQueries } from "entities/Remarks";
-import { isGradableThemeType } from "features/Course/forms/add-theme/add-theme-constants";
+import { isGradableThemeType, isAntiplagiatThemeType } from "features/Course/forms/add-theme/add-theme-constants";
 import { DragEvent, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuUpload } from "react-icons/lu";
@@ -54,12 +54,18 @@ const SingleStudentAnswers = ({
   });
 
   const groups = useMemo(() => groupAnswerFiles(data), [data]);
+  const isAntiplag = Boolean(theme && isAntiplagiatThemeType(theme?.type_less));
   const { canSubmit, notYetOpen } = resolveStudentThemeAccess(theme, true);
   const canUpload =
-    canReceivePoints && canSubmit && canUploadAnswerFiles(data);
-  const blockedCaption = canSubmit
-    ? blockedUploadCaption(themeRemarks)
-    : t("Новые файлы отправить нельзя");
+    canReceivePoints &&
+    canSubmit &&
+    canUploadAnswerFiles(data) &&
+    (!isAntiplag || data.length === 0);
+  const blockedCaption = isAntiplag && data.length >= 1
+    ? t("Вы уже отправили файл на проверку (допустим только один файл)")
+    : canSubmit
+      ? blockedUploadCaption(themeRemarks)
+      : t("Новые файлы отправить нельзя");
 
   const handleDragEnter = (e: DragEvent<HTMLDivElement>) => {
     if (!canUpload) return;
@@ -110,9 +116,14 @@ const SingleStudentAnswers = ({
       );
     }
     if (!accepted.length) return;
+    const acceptedFiles =
+      isAntiplag && accepted.length > 1
+        ? (toast.info(t("Для Антиплагиата разрешён только один файл. Загружен первый файл.")),
+           accepted.slice(0, 1))
+        : accepted;
 
     const formData = new FormData();
-    accepted.forEach((file, index) => {
+    acceptedFiles.forEach((file, index) => {
       formData.append(`list_files[${index}]`, file, file.name);
     });
     formData.append("task", id);
@@ -202,6 +213,8 @@ const SingleStudentAnswers = ({
                 fileClassName={fileCardClass}
                 deleteFallback
                 currentExtra={canUpload ? <AddAnswerCard themeId={id} /> : null}
+                answersQueryKey={["student-answer-task", id]}
+                isAntiplagiatTheme={isAntiplag}
               />
               {canReceivePoints &&
               !notYetOpen &&

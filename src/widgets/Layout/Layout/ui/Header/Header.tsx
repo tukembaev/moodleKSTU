@@ -70,14 +70,24 @@ const Header = () => {
                   {t("Коллекция вопросов")}
                 </NavLink>
                 {canSeeWorkload && (
-                  <NavLink
-                    to={RoutePath[AppRoutes.WORKLOAD]}
-                    className={navLinkClass(
-                      location.pathname.startsWith(RoutePath[AppRoutes.WORKLOAD])
-                    )}
-                  >
-                    {t("Нагрузка")}
-                  </NavLink>
+                  <>
+                    <NavLink
+                      to={RoutePath[AppRoutes.WORKLOAD]}
+                      className={navLinkClass(
+                        location.pathname.startsWith(RoutePath[AppRoutes.WORKLOAD])
+                      )}
+                    >
+                      {t("Нагрузка")}
+                    </NavLink>
+                    <NavLink
+                      to={RoutePath[AppRoutes.ANTIPLAGIAT]}
+                      className={navLinkClass(
+                        location.pathname.startsWith(RoutePath[AppRoutes.ANTIPLAGIAT])
+                      )}
+                    >
+                      {t("Антиплагиат")}
+                    </NavLink>
+                  </>
                 )}
               </>
             )}

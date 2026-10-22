@@ -66,6 +66,13 @@ import {
   TableRow,
 } from "shared/shadcn/ui/table";
 import { AnswerVersionList } from "./AnswerVersionList";
+import { useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { isAntiplagiatThemeType } from "features/Course/forms/add-theme/add-theme-constants";
+import { useHasAntiplagiatPermission } from "entities/User";
+import { checkAntiplagiatFile } from "entities/Antiplagiat/api/antiplagiatAPI";
+import { AntiplagiatBadge } from "entities/Antiplagiat/ui/AntiplagiatBadge";
+
 import {
   StudentGroupDots,
   StudentGroupFilterBar,
@@ -523,6 +530,29 @@ const ListOfStudentsWithAnswers = ({
     ...remarksQueries.byTheme(theme_id ?? null),
     enabled: !!theme_id && canReceivePoints,
   });
+  const { hasAccess: hasAntiplagPermission } = useHasAntiplagiatPermission();
+  const isAntiplagTheme = Boolean(
+    currentTheme && isAntiplagiatThemeType(currentTheme.type_less)
+  );
+  const canSendToAntiplag = hasAntiplagPermission || isAntiplagTheme;
+
+  const { mutate: sendToAntiplagiat, isPending: isSendingAntiplag } = useMutation({
+    mutationFn: ({ media_id, user_id }: { media_id: string; user_id?: number }) =>
+      checkAntiplagiatFile({ media_id, user_id }),
+    onSuccess: () => {
+      toast.success(t("Файл отправлен на проверку в Антиплагиат"));
+      refetch();
+    },
+    onError: (error: any) => {
+      const msg =
+        error?.response?.data?.detail ||
+        error?.response?.data?.message ||
+        error?.message ||
+        t("Ошибка отправки на проверку");
+      toast.error(msg);
+    },
+  });
+
 
   const {
     groups,
@@ -797,7 +827,41 @@ const ListOfStudentsWithAnswers = ({
                         </div>
                       </div>
                       
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {!isAccessMode && student.files.length > 0 && (() => {
+                          const firstFile = student.files[0];
+                          if (firstFile.antiplagiat) {
+                            return (
+                              <AntiplagiatBadge
+                                ap={firstFile.antiplagiat}
+                                answersQueryKey={["answer-task", theme_id]}
+                              />
+                            );
+                          }
+                          if (canSendToAntiplag) {
+                            return (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="h-7 gap-1 px-2 text-xs text-primary border-primary/30 hover:bg-primary/10 shadow-xs"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  sendToAntiplagiat({
+                                    media_id: firstFile.id,
+                                    user_id: student.user_id,
+                                  });
+                                }}
+                                disabled={isSendingAntiplag}
+                              >
+                                <LuShieldCheck className="size-3.5 shrink-0" />
+                                <span className="hidden sm:inline">{t("Отправить на Антиплагиат")}</span>
+                                <span className="sm:hidden">{t("Антиплагиат")}</span>
+                              </Button>
+                            );
+                          }
+                          return null;
+                        })()}
                         {!isAccessMode && student.files.length > 0 && (
                           <CollapsibleTrigger asChild>
                             <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0">
@@ -862,6 +926,17 @@ const ListOfStudentsWithAnswers = ({
                           fileClassName="w-full max-w-full"
                           markAsReadOnOpen
                           onRead={refetch}
+                          answersQueryKey={["answer-task", theme_id]}
+                          isAntiplagiatTheme={isAntiplagTheme}
+                          onSendToAntiplag={
+                            canSendToAntiplag
+                              ? (fileId) =>
+                                  sendToAntiplagiat({
+                                    media_id: fileId,
+                                    user_id: student.user_id,
+                                  })
+                              : undefined
+                          }
                         />
                       </div>
                     </CardContent>
@@ -1082,11 +1157,44 @@ const ListOfStudentsWithAnswers = ({
                       />
                     </div>
                   ) : (
-                  <div className="flex items-center justify-end gap-1">
+                  <div className="flex items-center justify-end gap-2">
+                    {!isAccessMode && student.files.length > 0 && (() => {
+                      const firstFile = student.files[0];
+                      if (firstFile.antiplagiat) {
+                        return (
+                          <AntiplagiatBadge
+                            ap={firstFile.antiplagiat}
+                            answersQueryKey={["answer-task", theme_id]}
+                          />
+                        );
+                      }
+                      if (canSendToAntiplag) {
+                        return (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="h-7 gap-1 px-2.5 text-xs text-primary border-primary/30 hover:bg-primary/10 shadow-xs"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              sendToAntiplagiat({
+                                media_id: firstFile.id,
+                                user_id: student.user_id,
+                              });
+                            }}
+                            disabled={isSendingAntiplag}
+                          >
+                            <LuShieldCheck className="size-3.5 shrink-0" />
+                            {t("Отправить на Антиплагиат")}
+                          </Button>
+                        );
+                      }
+                      return null;
+                    })()}
                     {student.files.length > 0 && (
                       <button
                         type="button"
-                        className="flex h-8 w-8 items-center justify-center cursor-pointer"
+                        className="flex h-8 w-8 items-center justify-center cursor-pointer text-muted-foreground hover:text-foreground"
                         onClick={() => toggleExpand(student.id)}
                       >
                         {expandedId === student.id ? (
@@ -1113,6 +1221,17 @@ const ListOfStudentsWithAnswers = ({
                         fileClassName="min-w-[240px] flex-1 max-w-md"
                         markAsReadOnOpen
                         onRead={refetch}
+                        answersQueryKey={["answer-task", theme_id]}
+                        isAntiplagiatTheme={isAntiplagTheme}
+                        onSendToAntiplag={
+                          canSendToAntiplag
+                            ? (fileId) =>
+                                sendToAntiplagiat({
+                                  media_id: fileId,
+                                  user_id: student.user_id,
+                                })
+                            : undefined
+                        }
                       />
                     </div>
                   </TableCell>

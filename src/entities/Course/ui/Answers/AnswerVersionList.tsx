@@ -32,7 +32,11 @@ function FileRow({
   onRead,
   deleteFallback,
   extra,
+  answersQueryKey,
+  onSendToAntiplag,
+  isAntiplagiatTheme,
 }: {
+  onSendToAntiplag?: (fileId: string) => void;
   files: FileAnswer[];
   className?: string;
   layout: "wrap" | "stack";
@@ -40,6 +44,8 @@ function FileRow({
   onRead?: () => void;
   deleteFallback: boolean;
   extra?: ReactNode;
+  answersQueryKey?: unknown[];
+  isAntiplagiatTheme?: boolean;
 }) {
   return (
     <div
@@ -55,6 +61,9 @@ function FileRow({
           markAsReadOnOpen={markAsReadOnOpen}
           onRead={onRead}
           className={className}
+          answersQueryKey={answersQueryKey}
+          onSendToAntiplag={onSendToAntiplag}
+          isAntiplagiatTheme={isAntiplagiatTheme}
         />
       ))}
       {extra}
@@ -70,7 +79,11 @@ export function AnswerVersionList({
   onRead,
   deleteFallback = false,
   currentExtra,
+  answersQueryKey,
+  onSendToAntiplag,
+  isAntiplagiatTheme,
 }: {
+  onSendToAntiplag?: (fileId: string) => void;
   groups: FileSubmissionGroup[];
   fileClassName?: string;
   layout?: "wrap" | "stack";
@@ -78,6 +91,9 @@ export function AnswerVersionList({
   onRead?: () => void;
   deleteFallback?: boolean;
   currentExtra?: ReactNode;
+  /** QueryKey для инвалидации после обновления Антиплагиат */
+  answersQueryKey?: unknown[];
+  isAntiplagiatTheme?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const hasVersionLabels = groups.some((group) => group.version != null);
@@ -94,6 +110,9 @@ export function AnswerVersionList({
         onRead={onRead}
         deleteFallback={deleteFallback}
         extra={currentExtra}
+        answersQueryKey={answersQueryKey}
+        onSendToAntiplag={onSendToAntiplag}
+        isAntiplagiatTheme={isAntiplagiatTheme}
       />
     );
   }
@@ -125,6 +144,8 @@ export function AnswerVersionList({
             onRead={onRead}
             deleteFallback={deleteFallback}
             extra={currentExtra}
+            answersQueryKey={answersQueryKey}
+            isAntiplagiatTheme={isAntiplagiatTheme}
           />
         </div>
       ) : currentExtra ? (
@@ -161,6 +182,9 @@ export function AnswerVersionList({
                   markAsReadOnOpen={markAsReadOnOpen}
                   onRead={onRead}
                   deleteFallback={false}
+                  answersQueryKey={answersQueryKey}
+                  onSendToAntiplag={onSendToAntiplag}
+                  isAntiplagiatTheme={isAntiplagiatTheme}
                 />
               </div>
             );

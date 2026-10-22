@@ -7,9 +7,10 @@ import UserBilling from './ui/UserBilling'
 import {
   DEPARTMENT_PERMISSION,
   hasDepartmentAccess,
+  hasAntiplagiatAccess,
   hasPermission,
 } from './lib/permissions'
-import { useHasPermission } from './model/useHasPermission'
+import { useHasPermission, useHasAntiplagiatPermission } from './model/useHasPermission'
 export type {Favorites ,ResidesCourse,
     ResidesTheme , UserGroupList ,UserProfileData,UserFilesList}
 export { getUserInfo, userQueries ,UserProfile , registerToCourse , createFavoriteSubject,deleteFavoriteSubject,
@@ -17,7 +18,9 @@ export { getUserInfo, userQueries ,UserProfile , registerToCourse , createFavori
     UserBilling,
     DEPARTMENT_PERMISSION,
     hasDepartmentAccess,
+    hasAntiplagiatAccess,
     hasPermission,
     useHasPermission,
+    useHasAntiplagiatPermission,
 }
 

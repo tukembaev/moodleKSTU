@@ -11,9 +11,11 @@ import { AddThemeTypeSelect } from "./add-theme-type-select";
 import { AddThemeTestFields } from "./add-theme-test-fields";
 import { AddThemeRegularFields } from "./add-theme-regular-fields";
 import { AddThemeLockedCheckbox } from "./add-theme-locked-checkbox";
+import { useHasAntiplagiatPermission } from "entities/User";
 
 const Add_Theme = () => {
   const { t } = useTranslation();
+  const { hasAccess: hasAntiplag } = useHasAntiplagiatPermission();
   const {
     register,
     handleSubmit,
@@ -68,6 +70,7 @@ const Add_Theme = () => {
             value={selectedType}
             onChange={handleTypeChange}
             error={errors.type_less?.message}
+            showAntiplag={hasAntiplag}
           />
 
           {isTestType ? (

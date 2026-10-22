@@ -21,6 +21,7 @@ import { RemarksPage } from "pages/RemarksPage";
 import CourseDetails from "entities/Course/ui/CourseDetails";
 import CourseInvitePage from "pages/CourseInvitePage/ui/CourseInvitePage";
 import { WorkloadPage } from "pages/WorkloadPage";
+import { AntiplagiatPage } from "pages/AntiplagiatPage";
 import { TodayPage } from "pages/TodayPage";
 import { TeacherGuidePage } from "pages/TeacherGuidePage";
 import {
@@ -76,6 +77,11 @@ export const routeConfig: Record<AppRoutes, AppRoutesProps> = {
     path: RoutePath[AppRoutes.WORKLOAD],
     element: <WorkloadPage />,
     breadcrumbName: "Нагрузка",
+  },
+  [AppRoutes.ANTIPLAGIAT]: {
+    path: RoutePath[AppRoutes.ANTIPLAGIAT],
+    element: <AntiplagiatPage />,
+    breadcrumbName: "Антиплагиат",
   },
   [AppRoutes.COURSE_INVITE]: {
     path: RoutePath[AppRoutes.COURSE_INVITE],

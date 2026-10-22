@@ -28,6 +28,7 @@ export const TYPE_LABELS: Record<string, string> = {
   test: "Тесты",
   lit: "Литература",
   other: "Другое",
+  antiplag: "Антиплагиат",
 };
 
 export const TYPE_LESS: Record<string, string> = {
@@ -43,9 +44,10 @@ export const TYPE_LESS: Record<string, string> = {
   test: "Тест",
   lit: "Лит",
   other: "Другое",
+  antiplag: "Антиплагиат",
 };
 
-export const GRADED_THEME_TYPES = ["lc", "pr", "lb", "srs", "rgz"] as const;
+export const GRADED_THEME_TYPES = ["lc", "pr", "lb", "srs", "rgz", "antiplag"] as const;
 
 export const TYPE_LABEL_ORDER = TYPE_SELECT_ORDER.map((key) => TYPE_LABELS[key]);
 
@@ -61,6 +63,9 @@ const TYPE_ALIASES: Record<string, string> = {
   ргр: TYPE_LABELS.rgz,
   "ргз/рп": TYPE_LABELS.rgz,
   rgr: TYPE_LABELS.rgz,
+  антиплагиат: TYPE_LABELS.antiplag,
+  antiplag: TYPE_LABELS.antiplag,
+  antiplagiat: TYPE_LABELS.antiplag,
 };
 
 const normalizeThemeType = (value: string) =>
@@ -134,3 +139,15 @@ export const LOCKED_OPTIONS = [
     icon: LuCaptionsOff,
   },
 ];
+
+export const isAntiplagiatThemeType = (type?: string | null): boolean => {
+  if (!type) return false;
+  const canonical = resolveThemeTypeLabel(type);
+  if (canonical === TYPE_LABELS.antiplag) return true;
+  const normalized = normalizeThemeType(type);
+  return (
+    normalized === "antiplag" ||
+    normalized === "антиплагиат" ||
+    normalized === "antiplagiat"
+  );
+};
