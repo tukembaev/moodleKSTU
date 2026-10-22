@@ -48,12 +48,22 @@ export const getTaskMaterials = async (id: string | null):Promise<CourseMaterial
   return response.data.data;
 };
 export const getAnswerTask = async (id: string | null):Promise<StudentsAnswers[]> => {
-  const response = await $api_edu.get(`answer-task/${id}/`); 
-  return response.data;
+  const response = await $api_edu.get(`answer-task/${id}/`);
+  const data = response.data;
+  if (Array.isArray(data)) return data as StudentsAnswers[];
+  if (data && typeof data === "object" && Array.isArray((data as any).results)) {
+    return (data as any).results as StudentsAnswers[];
+  }
+  return [];
 };
 export const getStudentAnswers = async (id: string | null):Promise<FileAnswer[]> => {
-  const response = await $api_edu.get(`student-task-files/${id}/`); 
-  return response.data;
+  const response = await $api_edu.get(`student-task-files/${id}/`);
+  const data = response.data;
+  if (Array.isArray(data)) return data as FileAnswer[];
+  if (data && typeof data === "object" && Array.isArray((data as any).results)) {
+    return (data as any).results as FileAnswer[];
+  }
+  return [];
 };
 export const getThemeFAQ = async (theme: string | null):Promise<ThemeFaq[]> => {
   const response = await $api_edu.get(`faq/${theme}/`);

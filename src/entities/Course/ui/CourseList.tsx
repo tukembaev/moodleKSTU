@@ -1,5 +1,5 @@
-import { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Archive, ArchiveRestore, Building2, ChevronRight, Trash2 } from "lucide-react";
@@ -12,8 +12,8 @@ import {
   UseTooltip,
 } from "shared/components";
 import { FormQuery } from "shared/config/formConfig/formQuery";
-import { AppRoutes } from "shared/config/routeConfig/routePath";
 import i18n from "shared/config/i18n/i18n";
+import { AppRoutes } from "shared/config/routeConfig/routePath";
 import { useAuth, useForm } from "shared/hooks";
 import { openCourse } from "shared/lib/navigation/hidden-ids";
 import { Avatar, AvatarFallback, AvatarImage } from "shared/shadcn/ui/avatar";
@@ -30,10 +30,9 @@ import CourseCardSkeleton from "../lib/skeletons/CourseCardSkeleton";
 import { courseQueries } from "../model/services/courseQueryFactory";
 import {
   Course,
-  CourseAcademicPerformance,
   canShowDeleteCourse,
   courseHasStudents,
-  isCourseArchived,
+  isCourseArchived
 } from "../model/types/course";
 
 const ownerInitials = (name?: string) =>

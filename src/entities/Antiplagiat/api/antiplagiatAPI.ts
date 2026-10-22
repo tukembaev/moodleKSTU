@@ -19,14 +19,24 @@ export interface CheckFilePayload {
   user_id?: number | string;
 }
 
+/** Нормализовать ответ бэкенда: поддерживает как обычный массив,
+ *  так и пагинированный ответ DRF { count, next, previous, results } */
+function normalizePaginatedList<T>(data: unknown): T[] {
+  if (Array.isArray(data)) return data as T[];
+  if (data && typeof data === "object" && Array.isArray((data as any).results)) {
+    return (data as any).results as T[];
+  }
+  return [];
+}
+
 /** Получить все проверки антиплагиата (GET /api/v1/antiplagiat/checks/) */
 export const getAntiplagiatChecks = async (
   params?: GetAntiplagiatChecksParams
 ): Promise<AntiplagiatCheckItem[]> => {
-  const response = await $api_antiplagiat.get<AntiplagiatCheckItem[]>("checks/", {
+  const response = await $api_antiplagiat.get("checks/", {
     params,
   });
-  return response.data;
+  return normalizePaginatedList<AntiplagiatCheckItem>(response.data);
 };
 
 /** Отправить файл на проверку в Антиплагиат вручную (POST /api/v1/antiplagiat/check-file/) */
