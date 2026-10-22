@@ -4,9 +4,16 @@ import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { CreateThemePayload } from "../../model/types/course_payload";
 import { testQueries } from "entities/Test/model/services/testQueryFactory";
+import { courseQueries } from "entities/Course/model/services/courseQueryFactory";
 import { useFormParam } from "shared/hooks";
 import { useCourseId } from "shared/lib/navigation/hidden-ids";
-import { isGradableThemeType, isTestThemeType, resolveThemeTypeLabel } from "./add-theme-constants";
+import {
+  isAutoFilledThemeType,
+  isGradableThemeType,
+  isTestThemeType,
+  resolveThemeTypeLabel,
+  TYPE_LABELS,
+} from "./add-theme-constants";
 import { requiredField } from "shared/lib/onFormInvalid";
 
 export const useAddThemeForm = () => {
@@ -36,6 +43,9 @@ export const useAddThemeForm = () => {
 
   const typeParam = useFormParam("type");
 
+  // Get course details to auto-generate title/description and number modules
+  const { data: courseDetails } = useQuery(courseQueries.allTasks(courseId || null));
+
   // Get all tests
   const { data: allTests } = useQuery(testQueries.allTest());
 
@@ -44,24 +54,55 @@ export const useAddThemeForm = () => {
     return allTests;
   }, [allTests]);
 
+  const applyAutoFields = (typeLabel: string) => {
+    const courseName = courseDetails?.discipline_name || "";
+    const isModule = typeLabel === TYPE_LABELS.md;
+
+    let title = typeLabel;
+    if (isModule) {
+      const existingThemes = courseDetails?.detail || [];
+      const moduleCount = existingThemes.filter(
+        (theme) => resolveThemeTypeLabel(theme.type_less) === TYPE_LABELS.md
+      ).length;
+      title = `${typeLabel} №${moduleCount + 1}`;
+    }
+
+    const description = courseName
+      ? `${typeLabel} для ${courseName}`
+      : typeLabel;
+
+    setValue("title", title, { shouldValidate: true, shouldDirty: true });
+    setValue("description", description, { shouldValidate: true, shouldDirty: true });
+    setValue("opening_date", null, { shouldDirty: true });
+    setValue("deadline", null, { shouldDirty: true });
+    setValue("locked", false, { shouldDirty: true });
+    setValue("max_points", 0);
+    setValue("week", 1);
+  };
+
   useEffect(() => {
     if (!typeParam || typeParam === "type_less") return;
     const nextType = resolveThemeTypeLabel(typeParam);
     setSelectedType(nextType);
     setValue("type_less", nextType, { shouldValidate: true });
-    if (!isGradableThemeType(nextType)) {
+    if (isAutoFilledThemeType(nextType)) {
+      applyAutoFields(nextType);
+    } else if (!isGradableThemeType(nextType)) {
       setValue("locked", false);
       setValue("max_points", 0);
       setValue("week", 1);
     }
-  }, [typeParam, setValue]);
+  }, [typeParam, setValue, courseDetails]);
 
   const handleTypeChange = (value: string) => {
     const wasGradable = isGradableThemeType(selectedType);
     setSelectedType(value);
     setValue("type_less", value, { shouldValidate: true });
     clearErrors();
-    if (!isGradableThemeType(value)) {
+
+    if (isAutoFilledThemeType(value)) {
+      applyAutoFields(value);
+    } else if (!isGradableThemeType(value)) {
       setValue("locked", false);
       setValue("max_points", 0);
       setValue("week", 1);
@@ -72,6 +113,7 @@ export const useAddThemeForm = () => {
 
   const isTestType = isTestThemeType(selectedType);
   const canReceivePoints = isGradableThemeType(selectedType);
+  const isAutoFilled = isAutoFilledThemeType(selectedType);
 
   useEffect(() => {
     register("type_less", requiredField(t("Выберите тип занятия")));
@@ -108,6 +150,7 @@ export const useAddThemeForm = () => {
     handleTypeChange,
     isTestType,
     canReceivePoints,
+    isAutoFilled,
     userTests,
   };
 };

@@ -20,6 +20,7 @@ interface AddThemeRegularFieldsProps {
   isTestType: boolean;
   control: Control<CreateThemePayload>;
   canReceivePoints: boolean;
+  isAutoFilled?: boolean;
   setValue: UseFormSetValue<CreateThemePayload>;
   watch: UseFormWatch<CreateThemePayload>;
 }
@@ -30,10 +31,15 @@ export const AddThemeRegularFields = ({
   isTestType,
   control,
   canReceivePoints,
+  isAutoFilled = false,
   setValue,
   watch,
 }: AddThemeRegularFieldsProps) => {
   const { t } = useTranslation();
+
+  if (isAutoFilled) {
+    return null;
+  }
 
   return (
     <>

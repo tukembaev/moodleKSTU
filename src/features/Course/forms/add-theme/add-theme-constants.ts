@@ -107,6 +107,19 @@ export const isTestThemeType = (type?: string | null): boolean => {
   return resolveThemeTypeLabel(type) === TYPE_LABELS.test;
 };
 
+export const AUTO_FILLED_THEME_TYPES = ["md", "sb", "gl", "wp"] as const;
+
+export const isAutoFilledThemeType = (type?: string | null): boolean => {
+  if (!type) return false;
+  const canonical = resolveThemeTypeLabel(type);
+  return (
+    canonical === TYPE_LABELS.md ||
+    canonical === TYPE_LABELS.sb ||
+    canonical === TYPE_LABELS.gl ||
+    canonical === TYPE_LABELS.wp
+  );
+};
+
 export const themeTypeSortIndex = (label: string) => {
   const canonical = resolveThemeTypeLabel(label);
   const index = TYPE_LABEL_ORDER.indexOf(canonical);

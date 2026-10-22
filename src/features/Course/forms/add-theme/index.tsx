@@ -25,6 +25,7 @@ const Add_Theme = () => {
     handleTypeChange,
     isTestType,
     canReceivePoints,
+    isAutoFilled,
     userTests,
   } = useAddThemeForm();
 
@@ -82,12 +83,13 @@ const Add_Theme = () => {
               isTestType={isTestType}
               control={control}
               canReceivePoints={canReceivePoints}
+              isAutoFilled={isAutoFilled}
               setValue={setValue}
               watch={watch}
             />
           )}
 
-          {!isTestType && canReceivePoints && (
+          {!isTestType && !isAutoFilled && canReceivePoints && (
             <AddThemeLockedCheckbox setValue={setValue} watch={watch} />
           )}
 
