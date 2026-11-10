@@ -13,6 +13,8 @@ import {
 import { CreateThemePayload } from "../../model/types/course_payload";
 import { requiredField } from "shared/lib/onFormInvalid";
 import { ThemeDateRangeField } from "../theme-date-range-field";
+import { Button } from "shared/shadcn/ui/button";
+import { AddThemeGradingMode } from "./add-theme-grading-mode";
 
 interface AddThemeRegularFieldsProps {
   register: UseFormRegister<CreateThemePayload>;
@@ -23,19 +25,25 @@ interface AddThemeRegularFieldsProps {
   isAutoFilled?: boolean;
   setValue: UseFormSetValue<CreateThemePayload>;
   watch: UseFormWatch<CreateThemePayload>;
+  isCustomDescription?: boolean;
+  onEnableCustomDescription?: () => void;
+  onRestoreTemplateDescription?: () => void;
 }
 
 export const AddThemeRegularFields = ({
   register,
   errors,
-  isTestType,
   control,
   canReceivePoints,
   isAutoFilled = false,
   setValue,
   watch,
+  isCustomDescription = false,
+  onEnableCustomDescription,
+  onRestoreTemplateDescription,
 }: AddThemeRegularFieldsProps) => {
   const { t } = useTranslation();
+  const gradingMode = watch("grading_mode");
 
   if (isAutoFilled) {
     return null;
@@ -45,7 +53,7 @@ export const AddThemeRegularFields = ({
     <>
       {canReceivePoints && (
       <div className="flex flex-col gap-2">
-        <FieldLabel htmlFor="week" required>
+        <FieldLabel htmlFor="week">
           {t("Неделя")}
         </FieldLabel>
         <Controller
@@ -77,7 +85,7 @@ export const AddThemeRegularFields = ({
       )}
 
       <div className="flex flex-col gap-2">
-        <FieldLabel htmlFor="title" required={!isTestType}>
+        <FieldLabel htmlFor="title">
           {t("Название")}
         </FieldLabel>
         <Textarea
@@ -92,14 +100,38 @@ export const AddThemeRegularFields = ({
       </div>
 
       <div className="flex flex-col gap-2">
-        <FieldLabel htmlFor="description" required={!isTestType}>
-          {t("Описание")}
-        </FieldLabel>
+        <div className="flex items-center justify-between gap-2">
+          <FieldLabel htmlFor="description">{t("Описание")}</FieldLabel>
+          {canReceivePoints &&
+            (isCustomDescription ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={onRestoreTemplateDescription}
+              >
+                {t("Вернуть шаблон")}
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={onEnableCustomDescription}
+              >
+                {t("Написать вручную")}
+              </Button>
+            ))}
+        </div>
         <Textarea
           placeholder={t("Введите описание")}
-          className="resize-none break-words w-full max-w-full"
+          className="resize-none break-words w-full max-w-full read-only:cursor-not-allowed read-only:opacity-60"
           style={{ wordBreak: "break-word", overflowWrap: "break-word" }}
-          {...register("description", requiredField(t("Заполните описание")))}
+          readOnly={canReceivePoints && !isCustomDescription}
+          {...register(
+            "description",
+            canReceivePoints ? {} : requiredField(t("Заполните описание"))
+          )}
           rows={4}
         />
         {errors.description && (
@@ -108,21 +140,33 @@ export const AddThemeRegularFields = ({
       </div>
 
       {canReceivePoints && (
+        <AddThemeGradingMode
+          control={control}
+          error={errors.grading_mode ? t("Выберите режим оценивания") : undefined}
+        />
+      )}
+
+      {canReceivePoints && gradingMode === "points" && (
       <div className="flex flex-col gap-2">
-        <FieldLabel htmlFor="max_points" required={!isTestType && canReceivePoints}>
+        <FieldLabel htmlFor="max_points">
           {t("Макс. баллы")}
         </FieldLabel>
         <Input
           type="number"
+          min={1}
+          step={1}
           placeholder={t("Введите баллы")}
           {...register("max_points", {
-            ...requiredField(t("Укажите количество баллов")),
+            required: t("Укажите количество баллов"),
             valueAsNumber: true,
+            validate: (value) =>
+              (typeof value === "number" && Number.isFinite(value) && value >= 1) ||
+              t("Баллы должны быть не меньше 1"),
           })}
         />
         {errors.max_points && (
           <span className="text-xs text-red-500">
-            {t("Укажите количество баллов")}
+            {errors.max_points.message || t("Укажите количество баллов")}
           </span>
         )}
       </div>

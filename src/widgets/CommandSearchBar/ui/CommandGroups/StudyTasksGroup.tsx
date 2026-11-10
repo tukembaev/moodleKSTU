@@ -1,6 +1,7 @@
 import { CommandSeparator } from "cmdk";
 import { StudyTask } from "entities/Course";
-import { isGradableThemeType } from "features/Course/forms/add-theme/add-theme-constants";
+import { ThemeResultLabel } from "entities/Course/ui/ThemeResultLabel";
+import { isSubmittableTheme, isPassFailTheme } from "features/Course/forms/add-theme/add-theme-constants";
 import { LuListTodo } from "react-icons/lu";
 import { CommandGroup, CommandItem } from "shared/shadcn/ui/command";
 import { useTranslation } from "react-i18next";
@@ -35,10 +36,19 @@ const StudyTasksGroup = ({ data }: { data: StudyTask[] }) => {
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground whitespace-nowrap font-medium">
                             {item.type_less}
                         </span>
-                        {isGradableThemeType(item.type_less) && (
+                        {isSubmittableTheme(item) && (
+                        isPassFailTheme(item) ? (
+                            <ThemeResultLabel
+                                gradingMode="pass_fail"
+                                passed={item.passed}
+                                submitted={Boolean(item.status)}
+                                className="text-xs"
+                            />
+                        ) : (
                         <span className="text-xs text-muted-foreground">
                             {item.result !== null ? `${item.result} / ` : ""}{t("{{count}} баллов", { count: item.max_points })}
                         </span>
+                        )
                         )}
                         {item.deadline && (
                             <span className="text-xs text-muted-foreground">

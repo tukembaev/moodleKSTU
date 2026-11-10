@@ -24,8 +24,11 @@ import { useTranslation } from "react-i18next";
 import { courseQueries } from "entities/Course/model/services/courseQueryFactory";
 import {
   isGradableThemeType,
+  resolveGradingMode,
   resolveThemeTypeLabel,
 } from "./add-theme/add-theme-constants";
+import { GradingModeSelector } from "./add-theme/add-theme-grading-mode";
+import type { ThemeGradingMode } from "entities/Course/model/types/course";
 import { onFormInvalid, requiredField } from "shared/lib/onFormInvalid";
 import { ThemeDateRangeField } from "./theme-date-range-field";
 
@@ -33,6 +36,7 @@ interface EditTaskFormData {
   week: string;
   title: string;
   max_points: number;
+  grading_mode?: ThemeGradingMode;
   description: string;
   type_less: string;
   opening_date: number | null;
@@ -47,6 +51,7 @@ interface EditTaskFormProps {
     week: string;
     title: string;
     max_points: number;
+    grading_mode?: ThemeGradingMode;
     description?: string;
     type_less: string;
     deadline?: string | number | null;
@@ -97,6 +102,7 @@ export const EditTaskForm = ({
   const selectedWeek = watch("week");
   const selectedType = watch("type_less");
   const canReceivePoints = isGradableThemeType(selectedType);
+  const gradingMode = watch("grading_mode");
 
   useEffect(() => {
     register("type_less", requiredField(t("Выберите тип занятия")));
@@ -106,8 +112,10 @@ export const EditTaskForm = ({
     if (!canReceivePoints) {
       unregister("max_points");
       unregister("week");
+      unregister("grading_mode");
       return;
     }
+    register("grading_mode", requiredField(t("Выберите режим оценивания")));
     register("week", requiredField(t("Выберите неделю")));
   }, [canReceivePoints, register, unregister, t]);
 
@@ -116,6 +124,7 @@ export const EditTaskForm = ({
       setValue("week", String(taskData.week));
       setValue("title", taskData.title);
       setValue("max_points", taskData.max_points);
+      setValue("grading_mode", resolveGradingMode(taskData));
       setValue("description", taskData.description || "");
       setValue("type_less", toTypeLabel(taskData.type_less));
       setValue(
@@ -136,7 +145,11 @@ export const EditTaskForm = ({
           title: data.title,
           week: canReceivePoints ? Number(data.week) : Number(data.week) || 1,
           type_less: toTypeLabel(data.type_less),
-          max_points: canReceivePoints ? data.max_points : 0,
+          grading_mode: canReceivePoints ? data.grading_mode : "none",
+          max_points:
+            canReceivePoints && data.grading_mode === "points"
+              ? data.max_points
+              : 0,
           description: data.description,
           opening_date: data.opening_date ?? null,
           deadline: data.deadline ?? null,
@@ -162,7 +175,7 @@ export const EditTaskForm = ({
           <div className="min-w-0 space-y-4 overflow-y-auto pr-1">
           {/* Название темы */}
           <div className="flex flex-col gap-2">
-            <FieldLabel htmlFor="title" required>
+            <FieldLabel htmlFor="title">
               {t("Название темы")}
             </FieldLabel>
             <Input
@@ -189,25 +202,43 @@ export const EditTaskForm = ({
 
           {canReceivePoints && (
           <div className="flex flex-col gap-2">
-            <FieldLabel htmlFor="max_points" required={canReceivePoints}>
+            <FieldLabel htmlFor="grading_mode">{t("Режим оценивания")}</FieldLabel>
+            <GradingModeSelector
+              value={gradingMode}
+              onChange={(mode) =>
+                setValue("grading_mode", mode, { shouldValidate: true })
+              }
+            />
+            {errors.grading_mode && (
+              <span className="text-xs text-red-500">
+                {t("Выберите режим оценивания")}
+              </span>
+            )}
+          </div>
+          )}
+
+          {canReceivePoints && gradingMode === "points" && (
+          <div className="flex flex-col gap-2">
+            <FieldLabel htmlFor="max_points">
               {t("Максимальные баллы")}
             </FieldLabel>
             <Input
               type="number"
-              min="0"
+              min="1"
+              step="1"
               placeholder={t("Введите максимальные баллы")}
               {...register("max_points", {
-                ...requiredField(t("Укажите максимальные баллы")),
+                required: t("Укажите максимальные баллы"),
                 valueAsNumber: true,
                 min: {
-                  value: 0,
-                  message: t("Максимальные баллы не могут быть меньше 0"),
+                  value: 1,
+                  message: t("Баллы должны быть не меньше 1"),
                 },
               })}
             />
             {errors.max_points && (
               <span className="text-xs text-red-500">
-                {t("Максимальные баллы обязательны")}
+                {errors.max_points.message || t("Максимальные баллы обязательны")}
               </span>
             )}
           </div>
@@ -216,7 +247,7 @@ export const EditTaskForm = ({
           <div className={canReceivePoints ? "grid grid-cols-1 gap-4 sm:grid-cols-2" : ""}>
             {canReceivePoints && (
             <div className="flex flex-col gap-2">
-              <FieldLabel htmlFor="week" required>
+              <FieldLabel htmlFor="week">
                 {t("Неделя")}
               </FieldLabel>
               <Select
@@ -241,7 +272,7 @@ export const EditTaskForm = ({
             )}
 
             <div className="flex flex-col gap-2">
-              <FieldLabel htmlFor="type_less" required>
+              <FieldLabel htmlFor="type_less">
                 {t("Тип занятия")}
               </FieldLabel>
               <Select
@@ -251,6 +282,7 @@ export const EditTaskForm = ({
                   if (!isGradableThemeType(value)) {
                     setValue("max_points", 0);
                     setValue("week", "1");
+                    setValue("grading_mode", "none");
                   }
                 }}
               >

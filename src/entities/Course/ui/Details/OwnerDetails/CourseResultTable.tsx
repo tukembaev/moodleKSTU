@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { resolveGradingMode } from "features/Course/forms/add-theme/add-theme-constants";
 import { useTranslation } from "react-i18next";
 import axios from "axios";
 import { useState } from "react";
@@ -90,6 +91,7 @@ const CourseResultTable = () => {
                 <TableHead className="min-w-[200px] sm:w-[300px]">{t("Имя студента")}</TableHead>
                 <TableHead className="min-w-[80px] sm:w-[100px]">{t("Группа")}</TableHead>
                 <TableHead className="min-w-[120px] sm:w-[150px]">{t("Баллы за задания")}</TableHead>
+                <TableHead className="min-w-[120px] sm:w-[150px]">{t("Баллы за тесты")}</TableHead>
                 <TableHead className="min-w-[80px] sm:w-[100px]">{t("Итого")}</TableHead>
                 <TableHead className="min-w-[60px]" />
               </TableRow>
@@ -114,6 +116,9 @@ const CourseResultTable = () => {
                     <Skeleton className="h-4 sm:h-6 w-16 sm:w-20" />
                   </TableCell>
                   <TableCell>
+                    <Skeleton className="h-4 sm:h-6 w-16 sm:w-20" />
+                  </TableCell>
+                  <TableCell>
                     <Skeleton className="h-6 sm:h-8 w-12 sm:w-16" />
                   </TableCell>
                 </TableRow>
@@ -125,28 +130,91 @@ const CourseResultTable = () => {
     );
   }
 
+  const rows = (data ?? []).map((student) => {
+    const pointsThemes = student.themes.filter(
+      (theme) => resolveGradingMode(theme) === "points"
+    );
+    const themesPoints = pointsThemes.reduce((sum, theme) => sum + (theme.stud_points || 0), 0);
+    const themesMaxPoints = pointsThemes.reduce((sum, theme) => sum + theme.max_points, 0);
+    const studentTests = student.tests ?? [];
+    const testsPoints = studentTests.reduce((sum, test) => sum + (test.result || 0), 0);
+    const testsMaxPoints = studentTests.reduce((sum, test) => sum + test.max_points, 0);
+    return {
+      student,
+      themesPoints,
+      themesMaxPoints,
+      testsPoints,
+      testsMaxPoints,
+    };
+  });
+
   return (
     <div className="mt-4 flex flex-col gap-3">
       {exportButton ? (
         <div className="flex justify-end">{exportButton}</div>
       ) : null}
-      <div className="rounded-md border overflow-x-auto">
+      <div className="flex flex-col gap-1.5 lg:hidden">
+        {rows.map(({ student, themesPoints, themesMaxPoints, testsPoints, testsMaxPoints }) => (
+          <div
+            key={student.id}
+            className="flex items-center gap-2 rounded-lg border bg-card px-2.5 py-2"
+          >
+            <Avatar className="h-8 w-8 shrink-0">
+              <AvatarImage
+                src={studentAvatarSrc(student)}
+                alt={`${student.first_name} ${student.last_name}`}
+              />
+              <AvatarFallback className="bg-primary/10 text-xs text-primary">
+                {studentInitials(student)}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5">
+                <p className="truncate text-sm font-medium leading-tight">
+                  {`${student.first_name} ${student.last_name}`}
+                </p>
+                {student.is_end && (
+                  <Badge
+                    variant="outline"
+                    className="h-5 shrink-0 gap-1 px-1 text-[10px] text-muted-foreground"
+                  >
+                    <LuCheckCheck className="text-green-500" />
+                    {t("Сдано")}
+                  </Badge>
+                )}
+              </div>
+              <p className="truncate text-[11px] text-muted-foreground">{student.group || "—"}</p>
+              <div className="mt-1 flex flex-wrap gap-1">
+                <Badge variant="secondary" className="h-5 px-1.5 text-[10px] font-semibold">
+                  {t("Задания")} {themesPoints}/{themesMaxPoints}
+                </Badge>
+                <Badge variant="secondary" className="h-5 px-1.5 text-[10px] font-semibold">
+                  {t("Тесты")} {testsPoints}/{testsMaxPoints}
+                </Badge>
+                <Badge className="h-5 px-1.5 text-[10px] font-semibold">
+                  {themesPoints + testsPoints}/{student.max_points_course}
+                </Badge>
+              </div>
+            </div>
+            <StudentDetailDialog student={student} />
+          </div>
+        ))}
+      </div>
+      <div className="hidden overflow-x-auto rounded-md border lg:block">
         <Table>
           <TableHeader className="bg-muted">
             <TableRow className="hover:bg-transparent">
               <TableHead className="min-w-[200px] sm:w-[300px]">{t("Имя студента")}</TableHead>
               <TableHead className="min-w-[80px] sm:w-[100px]">{t("Группа")}</TableHead>
               <TableHead className="min-w-[120px] sm:w-[150px]">{t("Баллы за задания")}</TableHead>
+              <TableHead className="min-w-[120px] sm:w-[150px]">{t("Баллы за тесты")}</TableHead>
               <TableHead className="min-w-[80px] sm:w-[100px]">{t("Итого")}</TableHead>
               <TableHead className="min-w-[60px]" />
             </TableRow>
           </TableHeader>
 
           <TableBody>
-            {data?.map((student) => {
-              const themesPoints = student.themes.reduce((sum, theme) => sum + (theme.stud_points || 0), 0);
-              const themesMaxPoints = student.themes.reduce((sum, theme) => sum + theme.max_points, 0);
-
+            {rows.map(({ student, themesPoints, themesMaxPoints, testsPoints, testsMaxPoints }) => {
               return (
                 <TableRow key={student.id}>
                   <TableCell className="font-medium">
@@ -181,8 +249,13 @@ const CourseResultTable = () => {
                     </Badge>
                   </TableCell>
                   <TableCell>
+                    <Badge variant="secondary" className="font-semibold text-xs sm:text-sm">
+                      {testsPoints} / {testsMaxPoints}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
                     <Badge className="font-semibold text-xs sm:text-sm">
-                      {themesPoints} / {student.max_points_course}
+                      {themesPoints + testsPoints} / {student.max_points_course}
                     </Badge>
                   </TableCell>
                   <TableCell>

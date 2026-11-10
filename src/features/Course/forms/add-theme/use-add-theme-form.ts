@@ -14,12 +14,14 @@ import {
   isTestThemeType,
   resolveThemeTypeLabel,
   TYPE_LABELS,
+  getDefaultThemeDescription,
 } from "./add-theme-constants";
 import { requiredField } from "shared/lib/onFormInvalid";
 
 export const useAddThemeForm = () => {
   const { t } = useTranslation();
   const [selectedType, setSelectedType] = useState<string>("");
+  const [isCustomDescription, setIsCustomDescription] = useState(false);
   const formCourseId = useFormParam("id");
   const storedCourseId = useCourseId();
   const courseId = formCourseId || storedCourseId;
@@ -57,12 +59,22 @@ export const useAddThemeForm = () => {
 
   const applyAntiplagFields = () => {
     setValue("title", "Антиплагиат", { shouldValidate: true, shouldDirty: true });
-    setValue("description", "антиплагиат", { shouldValidate: true, shouldDirty: true });
+    setIsCustomDescription(false);
+    setValue("description", getDefaultThemeDescription(TYPE_LABELS.antiplag), { shouldDirty: true });
+    setValue("grading_mode", undefined);
     setValue("opening_date", null, { shouldDirty: true });
     setValue("deadline", null, { shouldDirty: true });
     setValue("locked", false, { shouldDirty: true });
-    setValue("max_points", 100);
+    setValue("max_points", undefined);
     setValue("week", 1);
+  };
+
+  const applyTemplateDescription = (typeLabel: string) => {
+    setIsCustomDescription(false);
+    setValue("description", getDefaultThemeDescription(typeLabel), {
+      shouldDirty: true,
+    });
+    setValue("grading_mode", undefined);
   };
 
   const applyAutoFields = (typeLabel: string) => {
@@ -89,6 +101,7 @@ export const useAddThemeForm = () => {
     setValue("locked", false, { shouldDirty: true });
     setValue("max_points", 0);
     setValue("week", 1);
+    setValue("grading_mode", "none");
   };
 
   useEffect(() => {
@@ -104,6 +117,9 @@ export const useAddThemeForm = () => {
       setValue("locked", false);
       setValue("max_points", 0);
       setValue("week", 1);
+      setValue("grading_mode", "none");
+    } else {
+      applyTemplateDescription(nextType);
     }
   }, [typeParam, setValue, courseDetails]);
 
@@ -118,12 +134,30 @@ export const useAddThemeForm = () => {
     } else if (isAutoFilledThemeType(value)) {
       applyAutoFields(value);
     } else if (!isGradableThemeType(value)) {
+      setIsCustomDescription(false);
       setValue("locked", false);
       setValue("max_points", 0);
       setValue("week", 1);
-    } else if (!wasGradable) {
-      setValue("week", undefined);
+      setValue("grading_mode", "none");
+    } else {
+      applyTemplateDescription(value);
+      setValue("max_points", undefined);
+      if (!wasGradable) {
+        setValue("week", undefined);
+      }
     }
+  };
+
+  const enableCustomDescription = () => {
+    setIsCustomDescription(true);
+    setValue("description", "", { shouldDirty: true });
+  };
+
+  const restoreTemplateDescription = () => {
+    setIsCustomDescription(false);
+    setValue("description", getDefaultThemeDescription(selectedType), {
+      shouldDirty: true,
+    });
   };
 
   const isTestType = isTestThemeType(selectedType);
@@ -167,6 +201,9 @@ export const useAddThemeForm = () => {
     canReceivePoints,
     isAutoFilled,
     userTests,
+    isCustomDescription,
+    enableCustomDescription,
+    restoreTemplateDescription,
   };
 };
 

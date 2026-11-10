@@ -1,4 +1,5 @@
 import { LuCaptionsOff } from "react-icons/lu";
+import type { ThemeGradingMode } from "entities/Course/model/types/course";
 
 export const TYPE_SELECT_ORDER = [
   "md",
@@ -151,3 +152,50 @@ export const isAntiplagiatThemeType = (type?: string | null): boolean => {
     normalized === "antiplagiat"
   );
 };
+
+export const GRADING_MODE_OPTIONS: { value: ThemeGradingMode; label: string }[] = [
+  { value: "none", label: "Не для сдачи" },
+  { value: "pass_fail", label: "Зачет / незачет" },
+  { value: "points", label: "Баллы" },
+];
+
+export const DEFAULT_THEME_DESCRIPTIONS: Record<string, string> = {
+  lc: "Лекционный материал по теме занятия",
+  pr: "Практическое занятие по теме",
+  lb: "Лабораторная работа по теме",
+  srs: "Самостоятельная работа студента по теме",
+  rgz: "Расчетно-графическое задание по теме",
+  antiplag: "Проверка работы на антиплагиат",
+};
+
+export const getDefaultThemeDescription = (typeLabel?: string | null): string => {
+  if (!typeLabel) return "";
+  const canonical = resolveThemeTypeLabel(typeLabel);
+  const key = GRADED_THEME_TYPES.find((k) => TYPE_LABELS[k] === canonical);
+  return key ? DEFAULT_THEME_DESCRIPTIONS[key] : "";
+};
+
+type GradingModeSource = {
+  grading_mode?: ThemeGradingMode | null;
+  max_points?: number | null;
+};
+
+export const resolveGradingMode = (
+  theme?: GradingModeSource | null
+): ThemeGradingMode => {
+  if (!theme) return "none";
+  if (theme.grading_mode) return theme.grading_mode;
+  return (theme.max_points ?? 0) > 0 ? "points" : "none";
+};
+
+export const isSubmittableTheme = (
+  theme?: (GradingModeSource & { type_less?: string | null }) | null
+): boolean => {
+  if (!theme) return false;
+  return (
+    isGradableThemeType(theme.type_less) && resolveGradingMode(theme) !== "none"
+  );
+};
+
+export const isPassFailTheme = (theme?: GradingModeSource | null): boolean =>
+  resolveGradingMode(theme) === "pass_fail";

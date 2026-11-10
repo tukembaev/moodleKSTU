@@ -399,7 +399,7 @@ export const TestEditorPanel: FC<TestEditorPanelProps> = ({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden lg:rounded-lg lg:border">
+    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden lg:rounded-lg lg:border">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b px-3 py-3 lg:px-4">
         <div className="min-w-0">
           <div className="flex items-center gap-2">

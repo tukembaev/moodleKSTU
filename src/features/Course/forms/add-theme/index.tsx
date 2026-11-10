@@ -7,6 +7,7 @@ import { testQueries } from "entities/Test/model/services/testQueryFactory";
 import { CreateThemePayload } from "../../model/types/course_payload";
 import { onFormInvalid } from "shared/lib/onFormInvalid";
 import { useAddThemeForm } from "./use-add-theme-form";
+import { getDefaultThemeDescription } from "./add-theme-constants";
 import { AddThemeTypeSelect } from "./add-theme-type-select";
 import { AddThemeTestFields } from "./add-theme-test-fields";
 import { AddThemeRegularFields } from "./add-theme-regular-fields";
@@ -29,6 +30,9 @@ const Add_Theme = () => {
     canReceivePoints,
     isAutoFilled,
     userTests,
+    isCustomDescription,
+    enableCustomDescription,
+    restoreTemplateDescription,
   } = useAddThemeForm();
 
   const { mutate: add_theme, isPending: isThemePending } = courseQueries.create_theme();
@@ -43,22 +47,33 @@ const Add_Theme = () => {
         test_id: data.test_id,
       });
     } else {
-      add_theme(
-        canReceivePoints
-          ? {
-              ...data,
-              opening_date: data.opening_date ?? null,
-              deadline: data.deadline ?? null,
-            }
-          : {
-              ...data,
-              max_points: 0,
-              locked: false,
-              week: data.week || 1,
-              opening_date: data.opening_date ?? null,
-              deadline: data.deadline ?? null,
-            }
-      );
+      const description =
+        data.description?.trim() ||
+        (canReceivePoints ? getDefaultThemeDescription(selectedType) : data.description);
+
+      if (canReceivePoints) {
+        const mode = data.grading_mode;
+        add_theme({
+          ...data,
+          description,
+          description_is_custom: isCustomDescription,
+          grading_mode: mode,
+          max_points: mode === "points" ? data.max_points : 0,
+          opening_date: data.opening_date ?? null,
+          deadline: data.deadline ?? null,
+        });
+      } else {
+        add_theme({
+          ...data,
+          description,
+          grading_mode: "none",
+          max_points: 0,
+          locked: false,
+          week: data.week || 1,
+          opening_date: data.opening_date ?? null,
+          deadline: data.deadline ?? null,
+        });
+      }
     }
   };
 
@@ -89,6 +104,9 @@ const Add_Theme = () => {
               isAutoFilled={isAutoFilled}
               setValue={setValue}
               watch={watch}
+              isCustomDescription={isCustomDescription}
+              onEnableCustomDescription={enableCustomDescription}
+              onRestoreTemplateDescription={restoreTemplateDescription}
             />
           )}
 

@@ -20,22 +20,13 @@ export function useHasPermission(permission: string) {
 export function useHasAntiplagiatPermission() {
   const auth = useAuth();
   const enabled = auth.isAuthenticated;
-  const { data: me, isPending: isMePending } = useQuery({
+  const { data: me, isPending } = useQuery({
     ...userQueries.me(),
     enabled,
   });
-  const { data: profile, isPending: isProfilePending } = useQuery({
-    ...userQueries.user(Number(me?.id) || 0),
-    enabled: Boolean(enabled && me?.id),
-  });
-
-  const hasAccess = hasAntiplagiatAccess(
-    me?.permissions,
-    profile?.custom_permission
-  );
 
   return {
-    hasAccess,
-    isLoading: enabled && (isMePending || isProfilePending),
+    hasAccess: hasAntiplagiatAccess(me?.permissions),
+    isLoading: enabled && isPending,
   };
 }

@@ -12,7 +12,7 @@ import {
   SubmissionStatus,
 } from "entities/Course/model/types/course";
 import { teacherCommentText } from "entities/Course/lib/teacherComment";
-import { isGradableThemeType } from "features/Course/forms/add-theme/add-theme-constants";
+import { isSubmittableTheme, resolveGradingMode } from "features/Course/forms/add-theme/add-theme-constants";
 import { useCourseId } from "shared/lib/navigation/hidden-ids";
 import { Badge } from "shared/shadcn/ui/badge";
 import { Input } from "shared/shadcn/ui/input";
@@ -76,6 +76,11 @@ function isLateSubmission(item: MySubmissionItem) {
 }
 
 function pointsLabel(item: MySubmissionItem) {
+  if (resolveGradingMode(item) === "pass_fail") {
+    if (item.passed === true) return i18n.t("Зачтено");
+    if (item.passed === false) return i18n.t("Не зачтено");
+    return item.status === "submitted" ? i18n.t("На проверке") : "—";
+  }
   if (item.points == null) {
     return item.status === "submitted" ? i18n.t("На проверке") : "—";
   }
@@ -125,7 +130,7 @@ export const MySubmissionsTab = ({
   }, [status, navigate]);
 
   const results = (data?.results ?? []).filter((item) =>
-    isGradableThemeType(item.type_less)
+    isSubmittableTheme(item)
   );
   const extraPoints = data?.extra_points ?? [];
   const extraPointsTotal = extraPoints.reduce(

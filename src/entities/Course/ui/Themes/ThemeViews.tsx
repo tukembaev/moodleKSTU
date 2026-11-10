@@ -1,3 +1,5 @@
+import { resolveGradingMode, isPassFailTheme } from "features/Course/forms/add-theme/add-theme-constants";
+import { ThemeResultLabel } from "../ThemeResultLabel";
 import { CourseThemes, CourseThemesTypes } from "entities/Course/model/types/course";
 import { useTranslation } from "react-i18next";
 import { BookDown, ChevronDown, ChevronRight } from "lucide-react";
@@ -174,9 +176,21 @@ export const GridThemes: React.FC<ThemeViewProps> = ({
                   {theme.title}
                 </span>
                 <div className="flex items-center">
-                  {theme.status ? (
+                  {resolveGradingMode(theme) === "none" ? null : isPassFailTheme(theme) ? (
+                    <Badge variant="secondary">
+                      <ThemeResultLabel
+                        gradingMode="pass_fail"
+                        passed={theme.passed}
+                        submitted={Boolean(theme.status)}
+                      />
+                    </Badge>
+                  ) : theme.result !== null && theme.result !== undefined ? (
                     <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-green-200">
                       {t("{{count}} балла", { count: theme.result })}
+                    </Badge>
+                  ) : theme.status ? (
+                    <Badge variant="secondary" className="text-muted-foreground">
+                      {t("На проверке")}
                     </Badge>
                   ) : (
                     <Badge variant="secondary" className="text-muted-foreground">
@@ -194,7 +208,7 @@ export const GridThemes: React.FC<ThemeViewProps> = ({
               </span>
               <div className="flex justify-between items-center flex-wrap gap-2 sm:gap-0">
                 <div className="flex gap-3 sm:gap-4 md:gap-6 text-xs sm:text-sm text-foreground/80">
-                  {theme.max_points && (
+                  {resolveGradingMode(theme) === "points" && theme.max_points > 0 && (
                     <UseTooltip text={t("Максимальное количество балла")}>
                       <div className="flex items-center gap-1.5 sm:gap-2">
                         <LuHandCoins className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -362,7 +376,7 @@ export const ListThemes: React.FC<ThemeViewProps> = ({
               </div>
               <div className="flex items-center gap-2 sm:gap-3 md:gap-4 shrink-0">
                 <div className="flex gap-2 sm:gap-3 md:gap-4 text-xs sm:text-sm text-foreground/80">
-                  {theme.max_points && (
+                  {resolveGradingMode(theme) === "points" && theme.max_points > 0 && (
                     <UseTooltip text={t("Максимальное количество балла")}>
                       <div className="flex items-center gap-1.5 sm:gap-2">
                         <LuHandCoins className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -379,9 +393,21 @@ export const ListThemes: React.FC<ThemeViewProps> = ({
                       <Badge className="bg-gray-300 text-primary text-xs sm:text-sm h-5 sm:h-6 shrink-0">
                         {t("Доступ ограничен")}
                       </Badge>
-                    ) : theme.status ? (
+                    ) : resolveGradingMode(theme) === "none" ? null : isPassFailTheme(theme) ? (
+                      <Badge variant="secondary" className="shrink-0">
+                        <ThemeResultLabel
+                          gradingMode="pass_fail"
+                          passed={theme.passed}
+                          submitted={Boolean(theme.status)}
+                        />
+                      </Badge>
+                    ) : theme.result !== null && theme.result !== undefined ? (
                       <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-green-200 shrink-0">
                         {t("{{count}} балла", { count: theme.result })}
+                      </Badge>
+                    ) : theme.status ? (
+                      <Badge variant="secondary" className="text-muted-foreground shrink-0">
+                        {t("На проверке")}
                       </Badge>
                     ) : (
                       <Badge

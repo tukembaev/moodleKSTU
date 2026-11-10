@@ -1,5 +1,5 @@
-import { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from "axios";
-import { refreshSession } from "./refresh-token";
+import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from "axios";
+import { isPageUnloading, refreshSession } from "./refresh-token";
 import { performLogout } from "./logout";
 
 type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
@@ -37,7 +37,15 @@ export function attachRefreshInterceptor(instance: AxiosInstance) {
         original.withCredentials = true;
         return instance.request(original);
       } catch (refreshError) {
-        await performLogout({ redirect: true });
+        const status = axios.isAxiosError(refreshError)
+          ? refreshError.response?.status
+          : undefined;
+        // Logout endpoint answers with Set-Cookie that deletes the session.
+        // Aborted reloads (DevTools open, "Disable cache") and network errors
+        // must not hit it — only an explicit rejection of the refresh token.
+        if (!isPageUnloading() && (status === 401 || status === 403)) {
+          await performLogout({ redirect: true });
+        }
         return Promise.reject(refreshError);
       }
     }

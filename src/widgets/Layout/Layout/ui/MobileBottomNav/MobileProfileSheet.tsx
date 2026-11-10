@@ -6,11 +6,12 @@ import {
   BriefcaseBusiness,
   CalendarDays,
   ChevronRight,
+  FileSpreadsheet,
   LogOutIcon,
   ShieldCheck,
   UserCircleIcon,
 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { MobileBottomSheet } from "shared/components";
@@ -115,6 +116,9 @@ export function MobileProfileSheet({
         />
         {!auth.isStudent && canSeeWorkload && (
           <>
+            <div className="border-b px-3.5 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              {t("Отчетность")}
+            </div>
             <MenuRow
               icon={BriefcaseBusiness}
               label={t("Нагрузка")}
@@ -124,6 +128,11 @@ export function MobileProfileSheet({
               icon={ShieldCheck}
               label={t("Антиплагиат")}
               onClick={() => go(RoutePath[AppRoutes.ANTIPLAGIAT])}
+            />
+            <MenuRow
+              icon={FileSpreadsheet}
+              label={t("Отчет по ВКР")}
+              onClick={() => go(RoutePath[AppRoutes.VKR_REPORT])}
             />
           </>
         )}
@@ -142,7 +151,7 @@ export function MobileProfileSheet({
 }
 
 interface MenuRowProps {
-  icon: React.ComponentType<{ className?: string }>;
+  icon: ComponentType<{ className?: string }>;
   label: string;
   onClick: () => void;
 }

@@ -3,7 +3,7 @@ import { format, isValid } from "date-fns";
 import { resolveStudentThemeAccess } from "entities/Course/lib/themeStudentAccess";
 import { courseQueries } from "entities/Course/model/services/courseQueryFactory";
 import { remarksQueries } from "entities/Remarks";
-import { isGradableThemeType } from "features/Course/forms/add-theme/add-theme-constants";
+import { isSubmittableTheme } from "features/Course/forms/add-theme/add-theme-constants";
 import { StudentComments } from "features/Course/hooks/StudentComments";
 import { AnimatePresence, motion } from "motion/react";
 import { FC, ReactNode, useEffect, useState } from "react";
@@ -258,7 +258,7 @@ export const ThemeWorkspace: FC<ThemeWorkspaceProps> = ({ themeId }) => {
   const sectionHint = openLabel
     ? t("Раздел откроется {{date}}", { date: openLabel })
     : t("Раздел откроется вместе с темой");
-  const canReceivePoints = isGradableThemeType(currentTheme?.type_less);
+  const canReceivePoints = isSubmittableTheme(currentTheme);
   const showStudentSubmissions = canReceivePoints;
   const showAnswersPane = !auth_data.isStudent || showStudentSubmissions;
 

@@ -17,6 +17,8 @@ import {
   XCircle
 } from "lucide-react";
 import { FC } from "react";
+import type { ThemeGradingMode } from "entities/Course/model/types/course";
+import { ThemeResultLabel } from "../ThemeResultLabel";
 import { useTranslation } from "react-i18next";
 import { UseConfirmationDialog } from "shared/components";
 import { getDateLocale } from "shared/config/i18n/dateLocale";
@@ -89,7 +91,7 @@ interface TaskItemProps {
   id: string;
   title: string;
   week: string;
-  result: string;
+  result: string | number | null;
   maxPoints: number;
   status: boolean;
   locked: boolean;
@@ -106,7 +108,9 @@ interface TaskItemProps {
   passed?: boolean | null;
   comment?: string | null;
   needsReview?: boolean | null;
+  retakeAllowed?: boolean | null;
   canReceivePoints?: boolean;
+  gradingMode?: ThemeGradingMode;
 }
 
 export const TaskItem: FC<TaskItemProps> = ({
@@ -115,6 +119,7 @@ export const TaskItem: FC<TaskItemProps> = ({
   week,
   result,
   maxPoints,
+  status,
   locked,
   isStudent,
   deadline,
@@ -128,8 +133,19 @@ export const TaskItem: FC<TaskItemProps> = ({
   passed = null,
   comment,
   needsReview = null,
+  retakeAllowed = null,
   canReceivePoints = true,
+  gradingMode = "points",
 }) => {
+  const isPassFail = !isTest && gradingMode === "pass_fail";
+  const savedPoints = (() => {
+    if (result === null || result === undefined || result === "" || result === "—") {
+      return null;
+    }
+    const value = typeof result === "number" ? result : Number(result);
+    return Number.isFinite(value) ? value : null;
+  })();
+  const awaitingReview = status === true && savedPoints === null && passed == null;
   const { t } = useTranslation();
   const showTeacherActions = !isStudent && !isTest && (onEdit || onDelete);
   const canTake =
@@ -139,6 +155,7 @@ export const TaskItem: FC<TaskItemProps> = ({
       passed,
       is_open: isOpen,
       needsReview,
+      retakeAllowed,
     });
   const canContinue =
     isTest &&
@@ -175,8 +192,20 @@ export const TaskItem: FC<TaskItemProps> = ({
             ) : (
               <Circle className="h-5 w-5 text-muted-foreground" />
             )
-          ) : result && result !== "—" ? (
+          ) : isPassFail ? (
+            passed === true ? (
+              <CheckCircle2 className="h-5 w-5 text-green-500" />
+            ) : passed === false ? (
+              <XCircle className="h-5 w-5 text-red-500" />
+            ) : status === true ? (
+              <Clock className="h-5 w-5 text-amber-500" />
+            ) : (
+              <Circle className="h-5 w-5 text-muted-foreground" />
+            )
+          ) : savedPoints !== null ? (
             <CheckCircle2 className="h-5 w-5 text-green-500" />
+          ) : awaitingReview ? (
+            <Clock className="h-5 w-5 text-amber-500" />
           ) : (
             <Circle className="h-5 w-5 text-muted-foreground" />
           )}
@@ -222,9 +251,26 @@ export const TaskItem: FC<TaskItemProps> = ({
 
       {canReceivePoints && (
         <div className="shrink-0 self-center">
-          {isStudent ? (
+          {isPassFail ? (
+            isStudent ? (
+              <ThemeResultLabel
+                gradingMode="pass_fail"
+                passed={passed}
+                submitted={status === true || passed !== null}
+                className="text-xs sm:text-sm whitespace-nowrap"
+              />
+            ) : (
+              <span className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap">
+                {t("Зачет")}
+              </span>
+            )
+          ) : isStudent ? (
             <span className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap">
-              {result === null || result === "—" ? 0 : result}/{maxPoints}
+              {savedPoints !== null
+                ? `${savedPoints}/${maxPoints}`
+                : awaitingReview
+                  ? t("На проверке")
+                  : t("Не сдано")}
             </span>
           ) : (
             <span className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap">

@@ -2,6 +2,7 @@
 
 import { SetMark } from "features/Course/hooks/SetMark";
 import React from "react";
+import type { ThemeGradingMode } from "entities/Course/model/types/course";
 import { cx } from "../cx";
 
 interface TrackerBlockProps {
@@ -11,6 +12,8 @@ interface TrackerBlockProps {
   isTest?: number | null;
   points?: number;
   max_points?: number;
+  grading_mode?: ThemeGradingMode;
+  passed?: boolean | null;
   title?: string;
   hoverEffect?: boolean;
   defaultBackgroundColor?: string;
@@ -33,6 +36,8 @@ const Block = ({
   isTest,
   id,
   max_points,
+  grading_mode,
+  passed,
   defaultBackgroundColor,
   hoverEffect,
 }: TrackerBlockProps) => {
@@ -61,6 +66,8 @@ const Block = ({
       points={points}
       id={id}
       max_points={Number(max_points)}
+      gradingMode={grading_mode}
+      passed={passed}
     >
       {blockContent}
     </SetMark>

@@ -18,6 +18,7 @@ export interface Test {
   comment?: string | null;
   passed?: boolean | null;
   needsReview?: boolean | null;
+  retakeAllowed?: boolean;
   is_open: boolean | null;
 }
 
@@ -47,6 +48,7 @@ export interface TestResult {
   comment?: string | null;
   passed?: boolean | null;
   needsReview?: boolean | null;
+  retakeAllowed?: boolean;
   avatar: string;
   answers?: TestAttemptAnswer[];
 }
@@ -206,7 +208,11 @@ export const studentCanTakeTest = (test: {
   passed?: boolean | null;
   is_open?: boolean | null;
   needsReview?: boolean | null;
-}) => test.passed == null && test.needsReview !== true && test.is_open === true;
+  retakeAllowed?: boolean | null;
+}) =>
+  test.is_open === true &&
+  (test.retakeAllowed === true ||
+    (test.passed == null && test.needsReview !== true));
 
 export const studentCanContinueTest = (test: {
   id: string;

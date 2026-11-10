@@ -1,5 +1,7 @@
 import { Test } from "entities/Test/model/types/test";
 
+export type ThemeGradingMode = "none" | "pass_fail" | "points";
+
 export type CourseOwner = {
   id: string;
   user_id: number;
@@ -19,6 +21,8 @@ export type CourseOwner = {
 };
 export interface CourseDetail {
   id: string;
+  grading_mode?: ThemeGradingMode;
+  passed?: boolean | null;
   course: string;
   title: string;
   deadline: Date;
@@ -204,6 +208,8 @@ export interface CourseAllMaterials {
   additional_points: AdditionalCoursePoints[];
   detail: Array<{
     id: string;
+    grading_mode?: ThemeGradingMode;
+    passed?: boolean | null;
     week: string;
     title: string;
     type_less: string;
@@ -290,6 +296,8 @@ export interface CourseStudentGroup {
 
 export interface StudentsAnswers {
   id: string ;
+  grading_mode?: ThemeGradingMode;
+  passed?: boolean | null;
   first_name: string;
   last_name: string;
   middle_name: string;
@@ -309,8 +317,8 @@ export interface StudentsAnswers {
   created_at: string;
   user_id: number;
   course_id?: string;
-  status: string;
-  points: number;
+  status: string | boolean;
+  points: number | null;
   comment?: string | null;
   remarks: number;
   pending_remarks: number;
@@ -322,6 +330,8 @@ export interface StudentsAnswers {
 }
 export interface ThemeItem {
   id: string;
+  grading_mode?: ThemeGradingMode;
+  passed?: boolean | null;
   title: string;
   max_points: number;
   id_answer_task?: string | null;
@@ -353,6 +363,8 @@ export interface CourseModule {
 
 export interface StudentTheme {
   id: string; // UUID формат
+  grading_mode?: ThemeGradingMode;
+  passed?: boolean | null;
   title: string;
   max_points: number;
   id_answer_task: string | null;
@@ -360,6 +372,19 @@ export interface StudentTheme {
   comment?: string | null;
   due_date: string | null; // Обычно ISO дата или null
 }
+export interface StudentTest {
+  id: string;
+  title: string;
+  max_points: number;
+  min_points: number;
+  id_result: string | null;
+  result: number | null;
+  passed: boolean | null;
+  needsReview: boolean | null;
+  retakeAllowed: boolean;
+  comment?: string | null;
+}
+
 export interface TablePerfomance {
   id: number;
   first_name: string;
@@ -377,7 +402,7 @@ export interface TablePerfomance {
   is_end: boolean;
   max_points_course: number;
   themes: StudentTheme[];
-  
+  tests?: StudentTest[];
 }
 
 
@@ -395,6 +420,8 @@ export interface Module {
 
 export interface WeekTheme {
   id: string;
+  grading_mode?: ThemeGradingMode;
+  passed?: boolean | null;
   week: string;
   title: string;
   type_less: string;
@@ -427,6 +454,8 @@ export interface CourseModulesResponse {
 
 export interface StudyTask {
   id: string;
+  grading_mode?: ThemeGradingMode;
+  passed?: boolean | null;
   week: string;
   title: string;
   type_less: string;
@@ -469,6 +498,8 @@ export type SubmissionStatus = "submitted" | "not_submitted" | "overdue";
 
 export type MySubmissionItem = {
   theme_id: string;
+  grading_mode?: ThemeGradingMode;
+  passed?: boolean | null;
   title: string;
   type_less: string;
   week: number | null;

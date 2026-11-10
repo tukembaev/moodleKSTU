@@ -6,6 +6,7 @@ export enum AppRoutes {
   COURSE_INVITE = "course_invite",
   WORKLOAD = "workload",
   ANTIPLAGIAT = "antiplagiat",
+  VKR_REPORT = "vkr_report",
 
   STATISTIC = "statistic",
 
@@ -42,6 +43,7 @@ export const RoutePath: Record<AppRoutes | AppSubRoutes, string> = {
   [AppRoutes.COURSE_INVITE]: "/courses/invite",
   [AppRoutes.WORKLOAD]: "/workload",
   [AppRoutes.ANTIPLAGIAT]: "/antiplagiat",
+  [AppRoutes.VKR_REPORT]: "/reports/vkr",
   [AppSubRoutes.COURSE_THEMES]: "/courses/course_themes/:id?",
   [AppSubRoutes.COURSE_INVITE]: "/courses/invite",
 

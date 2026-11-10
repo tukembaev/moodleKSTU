@@ -1,5 +1,5 @@
 import { courseQueries } from "entities/Course/model/services/courseQueryFactory";
-import { isGradableThemeType } from "features/Course/forms/add-theme/add-theme-constants";
+import { isGradableThemeType, isSubmittableTheme, resolveGradingMode } from "features/Course/forms/add-theme/add-theme-constants";
 import { EditTaskForm } from "features/Course/forms/edit-task-form";
 import { FC, useMemo, useState } from "react";
 import { Progress } from "shared/shadcn/ui/progress";
@@ -18,6 +18,7 @@ interface TaskGroupProps {
       is_open: boolean | null;
       locked?: boolean;
       needsReview?: boolean | null;
+      retakeAllowed?: boolean | null;
     }
   ) => void;
   selectedTaskId?: string | null;
@@ -37,11 +38,16 @@ export const TaskGroup: FC<TaskGroupProps> = ({
   const { mutate: deleteTheme } = courseQueries.delete_theme();
 
   const showPoints = isTestsGroup || isGradableThemeType(title);
+  const isPointsTask = (task: CourseListTask) =>
+    task.itemKind === "test" || resolveGradingMode(task) === "points";
 
   const { earnedPoints, maxPoints, percentage } = useMemo(() => {
-    const maxPoints = tasks.reduce((sum, task) => sum + task.max_points, 0);
+    const maxPoints = tasks.reduce(
+      (sum, task) => (isPointsTask(task) ? sum + task.max_points : sum),
+      0
+    );
     const earnedPoints = tasks.reduce((sum, task) => {
-      if (!isStudent) return 0;
+      if (!isStudent || !isPointsTask(task)) return sum;
       const points = task.result !== "—" ? parseFloat(task.result) : 0;
       return sum + (isNaN(points) ? 0 : points);
     }, 0);
@@ -71,7 +77,7 @@ export const TaskGroup: FC<TaskGroupProps> = ({
           <h3 className="text-base font-semibold text-foreground">{title}</h3>
 
           <div className="flex items-center gap-3">
-            {isStudent && showPoints && (
+            {isStudent && showPoints && maxPoints > 0 && (
               <div className="flex w-full items-center gap-3 sm:min-w-[200px] sm:w-auto">
                 <Progress value={percentage} className="h-2 flex-1" />
                 <span className="text-sm text-muted-foreground whitespace-nowrap">
@@ -104,6 +110,7 @@ export const TaskGroup: FC<TaskGroupProps> = ({
                 is_open: task.is_open ?? null,
                 locked: task.locked,
                 needsReview: task.needsReview ?? null,
+                retakeAllowed: task.retakeAllowed ?? null,
               })
             }
             isActive={selectedTaskId === task.id}
@@ -114,7 +121,14 @@ export const TaskGroup: FC<TaskGroupProps> = ({
             passed={task.passed ?? null}
             comment={task.comment}
             needsReview={task.needsReview ?? null}
-            canReceivePoints={showPoints}
+            retakeAllowed={task.retakeAllowed ?? null}
+            canReceivePoints={
+              task.itemKind === "test" ||
+              (showPoints && isSubmittableTheme(task))
+            }
+            gradingMode={
+              task.itemKind === "test" ? "points" : resolveGradingMode(task)
+            }
           />
         ))}
       </div>
@@ -131,6 +145,7 @@ export const TaskGroup: FC<TaskGroupProps> = ({
             week: editingTask.week,
             title: editingTask.title,
             max_points: editingTask.max_points,
+            grading_mode: editingTask.grading_mode,
             description: editingTask.description || "",
             type_less: editingTask.type_less,
             deadline: editingTask.deadline,

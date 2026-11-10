@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { courseQueries } from "entities/Course/model/services/courseQueryFactory";
 import { StudentComments } from "features/Course/hooks/StudentComments";
-import { isGradableThemeType } from "features/Course/forms/add-theme/add-theme-constants";
+import { isSubmittableTheme } from "features/Course/forms/add-theme/add-theme-constants";
 import {
   LuClipboardList,
   LuFile,
@@ -39,7 +39,7 @@ const ThemeFiles = ({ id, isOwner }: { id: string; isOwner: boolean }) => {
     enabled: Boolean(courseId && id),
   });
   const currentTheme = courseDetails?.detail?.find((task) => task.id === id);
-  const canReceivePoints = isGradableThemeType(currentTheme?.type_less);
+  const canReceivePoints = isSubmittableTheme(currentTheme);
   const showStudentSubmissions = !auth_data.isStudent || canReceivePoints;
 
   const tabs = [

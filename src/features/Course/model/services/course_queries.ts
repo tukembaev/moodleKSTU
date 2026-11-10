@@ -678,7 +678,6 @@ export const useRegistrateCourse = () => {
         const queryClient = useQueryClient();
         return useMutation({
           mutationFn: (data: FinishCourseFormPayload) => {
-            debugger
             const mutationPromise = finishCourse({
               course_id:data.course_id,
               status:data.status,

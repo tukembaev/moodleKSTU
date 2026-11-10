@@ -15,20 +15,17 @@ export function hasDepartmentAccess(
 }
 
 export function hasAntiplagiatAccess(
-  permissions?: string[] | null,
-  customPermission?: string[] | null
+  permissions?: string[] | null
 ): boolean {
-  const check = (list?: string[] | null) =>
-    Boolean(
-      list?.some((p) => {
-        const lower = String(p).toLowerCase().trim();
-        return (
-          lower === "permission:antiplag" ||
-          lower === "antiplag" ||
-          lower === "antiplagiat" ||
-          lower === "permission:antiplagiat"
-        );
-      })
-    );
-  return check(permissions) || check(customPermission);
+  return Boolean(
+    permissions?.some((p) => {
+      const lower = String(p).toLowerCase().trim();
+      return (
+        lower === "permission:antiplag" ||
+        lower === "antiplag" ||
+        lower === "antiplagiat" ||
+        lower === "permission:antiplagiat"
+      );
+    })
+  );
 }

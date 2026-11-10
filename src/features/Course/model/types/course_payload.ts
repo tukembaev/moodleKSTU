@@ -1,3 +1,5 @@
+import type { ThemeGradingMode } from "entities/Course/model/types/course";
+
 export interface CreateCoursePayload {
     discipline_name: string;
     organization_id: string;
@@ -90,6 +92,7 @@ export interface CreateCoursePayload {
   
   export interface RateAnswerPayload {
     points?: number;
+    passed?: boolean;
     comment?: string | null;
     answer?: string;
     result?: string;
@@ -101,6 +104,8 @@ export interface CreateCoursePayload {
     title?: string;
     type_less: string;
     max_points?: number;
+    grading_mode?: ThemeGradingMode;
+    description_is_custom?: boolean;
     deadline?: string | number | null;
     opening_date?: string | number | null;
     locked: boolean;
@@ -114,6 +119,8 @@ export interface CreateCoursePayload {
     week?: number;
     type_less?: string;
     max_points?: number;
+    grading_mode?: ThemeGradingMode;
+    description_is_custom?: boolean;
     deadline?: string | number | null;
     opening_date?: string | number | null;
     locked?: boolean;

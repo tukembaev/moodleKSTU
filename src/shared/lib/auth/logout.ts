@@ -11,7 +11,9 @@ type LogoutOptions = {
   redirectTo?: string;
 };
 
-export async function performLogout(options: LogoutOptions = {}) {
+let logoutPromise: Promise<void> | null = null;
+
+async function doLogout(options: LogoutOptions) {
   const { redirect = false, redirectTo = "/" } = options;
 
   try {
@@ -39,4 +41,13 @@ export async function performLogout(options: LogoutOptions = {}) {
   if (redirect) {
     window.location.href = redirectTo;
   }
+}
+
+export function performLogout(options: LogoutOptions = {}) {
+  if (!logoutPromise) {
+    logoutPromise = doLogout(options).finally(() => {
+      logoutPromise = null;
+    });
+  }
+  return logoutPromise;
 }

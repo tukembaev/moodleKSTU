@@ -4,7 +4,7 @@ import { Button } from "shared/shadcn/ui/button";
 import { Input } from "shared/shadcn/ui/input";
 
 import { courseQueries } from "entities/Course/model/services/courseQueryFactory";
-import { isGradableThemeType, isAntiplagiatThemeType } from "features/Course/forms/add-theme/add-theme-constants";
+import { isSubmittableTheme, isAntiplagiatThemeType } from "features/Course/forms/add-theme/add-theme-constants";
 
 import { useFormParam } from "shared/hooks";
 import { Card } from "shared/shadcn/ui/card";
@@ -36,7 +36,7 @@ const Add_Answer_Theme = () => {
     enabled: Boolean(courseId && taskId),
   });
   const theme = courseDetails?.detail?.find((item) => item.id === taskId);
-  const canUpload = !theme || isGradableThemeType(theme.type_less);
+  const canUpload = !theme || isSubmittableTheme(theme);
   const isAntiplag = Boolean(theme && isAntiplagiatThemeType(theme.type_less));
 
   useEffect(() => {
@@ -44,7 +44,7 @@ const Add_Answer_Theme = () => {
   }, [taskId, setValue]);
 
   const onSubmit = async () => {
-    if (theme && !isGradableThemeType(theme.type_less)) return;
+    if (theme && !isSubmittableTheme(theme)) return;
     const files = watch("list_files");
     const task = watch("task");
     const formData = new FormData();

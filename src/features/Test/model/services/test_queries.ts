@@ -14,6 +14,8 @@ import {
   deleteTest,
   resetTestResult,
   ResetTestResultPayload,
+  allowTestRetake,
+  cancelTestRetake,
 } from "entities/Test/model/services/testAPI";
 
 const getMutationErrorMessage = (error: unknown, fallback = i18n.t("Что-то пошло не так")) => {
@@ -180,26 +182,68 @@ export const useDeleteTest = () => {
   });
 };
 
+const invalidateRetakeQueries = (
+  queryClient: ReturnType<typeof useQueryClient>,
+  variables: ResetTestResultPayload
+) => {
+  queryClient.invalidateQueries({
+    queryKey: ["test", "result", variables.test_id, variables.course_id],
+  });
+  queryClient.invalidateQueries({ queryKey: ["course", "tests"] });
+  queryClient.invalidateQueries({ queryKey: ["test"] });
+  queryClient.invalidateQueries({ queryKey: ["table-perfomance"] });
+};
+
 export const useResetTestResult = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: ResetTestResultPayload) => {
       const mutationPromise = resetTestResult(data);
       toast.promise(mutationPromise, {
-        loading: i18n.t("Обнуляем результат..."),
-        success: i18n.t("Результат студента обнулён. Можно пройти тест заново."),
+        loading: i18n.t("Аннулируем результат..."),
+        success: i18n.t("Результат студента аннулирован. Можно пройти тест заново."),
       });
       return mutationPromise;
     },
     onError: (error) => {
       toast.error(i18n.t("Ошибка: {{message}}", { message: getMutationErrorMessage(error) }));
     },
-    onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ["test", "result", variables.test_id, variables.course_id],
+    onSuccess: (_data, variables) => invalidateRetakeQueries(queryClient, variables),
+  });
+};
+
+export const useAllowTestRetake = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: ResetTestResultPayload) => {
+      const mutationPromise = allowTestRetake(data);
+      toast.promise(mutationPromise, {
+        loading: i18n.t("Разрешаем пересдачу..."),
+        success: i18n.t("Пересдача разрешена. Прежний балл сохранится до новой попытки."),
       });
-      queryClient.invalidateQueries({ queryKey: ["course", "tests"] });
-      queryClient.invalidateQueries({ queryKey: ["test"] });
+      return mutationPromise;
     },
+    onError: (error) => {
+      toast.error(i18n.t("Ошибка: {{message}}", { message: getMutationErrorMessage(error) }));
+    },
+    onSuccess: (_data, variables) => invalidateRetakeQueries(queryClient, variables),
+  });
+};
+
+export const useCancelTestRetake = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: ResetTestResultPayload) => {
+      const mutationPromise = cancelTestRetake(data);
+      toast.promise(mutationPromise, {
+        loading: i18n.t("Отменяем пересдачу..."),
+        success: i18n.t("Пересдача отменена"),
+      });
+      return mutationPromise;
+    },
+    onError: (error) => {
+      toast.error(i18n.t("Ошибка: {{message}}", { message: getMutationErrorMessage(error) }));
+    },
+    onSuccess: (_data, variables) => invalidateRetakeQueries(queryClient, variables),
   });
 };

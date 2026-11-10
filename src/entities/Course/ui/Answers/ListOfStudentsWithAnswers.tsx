@@ -5,9 +5,9 @@ import {
   groupsFromStudent,
 } from "entities/Course/lib/answerSubmissions";
 import { courseQueries } from "entities/Course/model/services/courseQueryFactory";
-import { StudentsAnswers } from "entities/Course/model/types/course";
+import { StudentsAnswers, ThemeGradingMode } from "entities/Course/model/types/course";
 import { Remark, RemarkStatus, remarksQueries } from "entities/Remarks";
-import { isGradableThemeType } from "features/Course/forms/add-theme/add-theme-constants";
+import { isSubmittableTheme, resolveGradingMode } from "features/Course/forms/add-theme/add-theme-constants";
 import { SetComment } from "features/Course/hooks/SetComment";
 import { SetMark } from "features/Course/hooks/SetMark";
 import { ChevronDown, ChevronRight } from "lucide-react";
@@ -332,11 +332,13 @@ const AccessToggle = ({
   disabled,
   onChange,
   className,
+  compact = false,
 }: {
   locked: boolean;
   disabled?: boolean;
   onChange: (locked: boolean) => void;
   className?: string;
+  compact?: boolean;
 }) => {
   const { t } = useTranslation();
   return (
@@ -354,7 +356,8 @@ const AccessToggle = ({
       aria-pressed={locked}
       onClick={() => onChange(true)}
       className={cn(
-        "flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed",
+        "flex items-center gap-1 rounded-full font-medium transition-colors disabled:cursor-not-allowed",
+        compact ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-1 text-xs",
         locked
           ? "bg-red-500 text-white shadow-sm"
           : "text-muted-foreground hover:text-foreground"
@@ -369,7 +372,8 @@ const AccessToggle = ({
       aria-pressed={!locked}
       onClick={() => onChange(false)}
       className={cn(
-        "flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed",
+        "flex items-center gap-1 rounded-full font-medium transition-colors disabled:cursor-not-allowed",
+        compact ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-1 text-xs",
         !locked
           ? "bg-green-500 text-white shadow-sm"
           : "text-muted-foreground hover:text-foreground"
@@ -387,12 +391,34 @@ const SubmissionStatusBadge = ({
   student,
   interactive = true,
   compact = false,
+  gradingMode,
 }: {
   student: StudentsAnswers;
   interactive?: boolean;
   compact?: boolean;
+  gradingMode?: ThemeGradingMode;
 }) => {
   const { t } = useTranslation();
+  const mode = gradingMode ?? resolveGradingMode(student);
+  const isPassFail = mode === "pass_fail";
+  const submitted = (student.files?.length ?? 0) > 0;
+  const hasSavedPoints = !isPassFail && student.points !== null && student.points !== undefined;
+  const label = isPassFail
+    ? student.passed === true
+      ? t("Зачтено")
+      : student.passed === false
+        ? t("Не зачтено")
+        : submitted
+          ? t("На проверке")
+          : t("Не сдано")
+    : hasSavedPoints
+      ? t("Сдано на {{points}}", { points: student.points })
+      : submitted
+        ? t("На проверке")
+        : t("Не сдано");
+  const isPositive = isPassFail
+    ? student.passed === true
+    : hasSavedPoints && Number(student.points) > 0;
   const badge = (
     <Badge
       variant="outline"
@@ -401,28 +427,23 @@ const SubmissionStatusBadge = ({
       } ${
         compact ? "" : "flex px-1.5 text-muted-foreground [&_svg]:size-3"
       } ${
-        student.status
+        isPositive
           ? "bg-green-50 text-green-600 border-green-200 dark:bg-green-950/30 dark:text-green-400 dark:border-green-800"
           : ""
       }`}
     >
-      {student.status ? (
-        <>
-          <LuThumbsUp
-            className={
-              compact
-                ? "h-3 w-3"
-                : "text-green-500 dark:text-green-400"
-            }
-          />
-          {t("Сдано на {{points}}", { points: student.points })}
-        </>
-      ) : (
-        <>
-          <LuX className={compact ? "h-3 w-3" : undefined} />
-          {t("Не сдано")}
-        </>
-      )}
+      {isPositive ? (
+        <LuThumbsUp
+          className={
+            compact
+              ? "h-3 w-3"
+              : "text-green-500 dark:text-green-400"
+          }
+        />
+      ) : label === t("Не сдано") ? (
+        <LuX className={compact ? "h-3 w-3" : undefined} />
+      ) : null}
+      {label}
     </Badge>
   );
 
@@ -430,10 +451,12 @@ const SubmissionStatusBadge = ({
 
   return (
     <SetMark
-      text={t("Выставить баллы")}
-      points={student.points}
+      text={isPassFail ? t("Выставить зачет") : t("Выставить баллы")}
+      points={student.points ?? 0}
       max_points={student.max_points}
       comment={student.comment}
+      gradingMode={mode}
+      passed={student.passed}
       id={student.id}
     >
       {badge}
@@ -524,7 +547,8 @@ const ListOfStudentsWithAnswers = ({
     (task) => task.id === theme_id
   );
   const storedThemeLocked = currentTheme?.locked;
-  const canReceivePoints = isGradableThemeType(currentTheme?.type_less);
+  const canReceivePoints = isSubmittableTheme(currentTheme);
+  const currentGradingMode = resolveGradingMode(currentTheme);
 
   const { data: themeRemarks = [] } = useQuery({
     ...remarksQueries.byTheme(theme_id ?? null),
@@ -534,7 +558,7 @@ const ListOfStudentsWithAnswers = ({
   const isAntiplagTheme = Boolean(
     currentTheme && isAntiplagiatThemeType(currentTheme.type_less)
   );
-  const canSendToAntiplag = hasAntiplagPermission || isAntiplagTheme;
+  const canSendToAntiplag = hasAntiplagPermission && isAntiplagTheme;
 
   const { mutate: sendToAntiplagiat, isPending: isSendingAntiplag } = useMutation({
     mutationFn: ({ media_id, user_id }: { media_id: string; user_id?: number }) =>
@@ -725,33 +749,23 @@ const ListOfStudentsWithAnswers = ({
 
   // Render card skeleton for loading state (mobile/tablet)
   const renderCardSkeleton = () => (
-    <div className="grid gap-3 grid-cols-1 sm:grid-cols-2">
+    <div className="flex flex-col gap-1.5">
       {Array.from({ length: 4 }).map((_, index) => (
-        <Card key={index} className="overflow-hidden">
-          <CardHeader className="pb-2">
-            <div className="flex items-center gap-3">
-              <Skeleton className="h-10 w-10 rounded-full" />
-              <div className="space-y-2">
-                <Skeleton className="h-4 w-32" />
-                <Skeleton className="h-3 w-20" />
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex gap-2">
-              <Skeleton className="h-6 w-20" />
-              <Skeleton className="h-6 w-24" />
-            </div>
-            <Skeleton className="h-9 w-full" />
-          </CardContent>
-        </Card>
+        <div key={index} className="flex items-center gap-2 rounded-lg border px-2.5 py-2">
+          <Skeleton className="h-8 w-8 shrink-0 rounded-full" />
+          <div className="min-w-0 flex-1 space-y-1">
+            <Skeleton className="h-3.5 w-32" />
+            <Skeleton className="h-3 w-16" />
+          </div>
+          <Skeleton className="h-6 w-24 shrink-0 rounded-full" />
+        </div>
       ))}
     </div>
   );
 
   // Render student cards for mobile/tablet
   const renderStudentCards = () => (
-    <div className="space-y-3">
+    <div className="space-y-1.5">
       {filteredData.length === 0 ? (
         <Empty className="min-h-48 border-0">
           <EmptyHeader>
@@ -771,17 +785,16 @@ const ListOfStudentsWithAnswers = ({
             const isExpanded = expandedId === student.id;
             const remarksStatus = getRemarksUiStatus(student, themeRemarks);
             const card = (
-                <Card className={`group overflow-hidden transition-all duration-300 ${
+                <Card className={`group gap-0 overflow-hidden py-0 shadow-none transition-all duration-300 ${
                   isExpanded && !isAccessMode
-                    ? "ring-2 ring-primary/20 shadow-md"
+                    ? "ring-2 ring-primary/20"
                     : canReceivePoints && remarksStatus === "responded"
-                      ? "ring-2 ring-blue-300/80 shadow-sm dark:ring-blue-700/60"
-                      : "hover:shadow-sm"
+                      ? "ring-2 ring-blue-300/80 dark:ring-blue-700/60"
+                      : ""
                 }`}>
-                  <CardHeader className="pb-2">
-                    <div className="flex items-start justify-between gap-3">
-                      {/* Student info */}
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <CardHeader className="gap-1 px-2.5 py-1.5">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <div className="flex min-w-[9rem] flex-1 items-center gap-2">
                         {isAccessMode && (
                         <Checkbox
                           checked={selectedUserIds.includes(student.user_id)}
@@ -796,12 +809,12 @@ const ListOfStudentsWithAnswers = ({
                         <StudentListAvatar
                           student={student}
                           dots={groupDotsFor(student.user_id)}
-                          className="h-10 w-10"
-                          fallbackClassName="bg-primary/10 text-primary text-sm"
+                          className="h-8 w-8"
+                          fallbackClassName="bg-primary/10 text-primary text-xs"
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <p className="font-medium text-sm truncate">{student.fullname}</p>
+                            <p className="font-medium text-sm leading-tight truncate">{student.fullname}</p>
                             {!isAccessMode && (
                             <RemoveStudentFromCourseButton
                               student={student}
@@ -823,11 +836,11 @@ const ListOfStudentsWithAnswers = ({
                               </UseTooltip>
                             ))}
                           </div>
-                          <p className="text-xs text-muted-foreground">{student.group}</p>
+                          <p className="truncate text-[11px] leading-tight text-muted-foreground">{student.group}</p>
                         </div>
                       </div>
                       
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex items-center gap-1 shrink-0">
                         {!isAccessMode && student.files.length > 0 && (() => {
                           const firstFile = student.files[0];
                           if (firstFile.antiplagiat) {
@@ -862,9 +875,17 @@ const ListOfStudentsWithAnswers = ({
                           }
                           return null;
                         })()}
+                        {isAccessMode && (
+                          <AccessToggle
+                            compact
+                            locked={Boolean(student.locked)}
+                            disabled={isPermissionPending}
+                            onChange={(locked) => handlePermission(student, locked)}
+                          />
+                        )}
                         {!isAccessMode && student.files.length > 0 && (
                           <CollapsibleTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0">
+                            <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0">
                               {isExpanded ? (
                                 <ChevronDown className="h-4 w-4" />
                               ) : (
@@ -876,19 +897,18 @@ const ListOfStudentsWithAnswers = ({
                       </div>
                     </div>
                     
-                    {/* Status badges */}
-                    <div className="flex flex-wrap gap-2 mt-2">
+                    {!isAccessMode && (
+                    <div className="flex flex-wrap gap-1">
                       {canReceivePoints && (
                       <SubmissionStatusBadge
+                        gradingMode={currentGradingMode}
                         student={student}
                         interactive={!isAccessMode}
                         compact
                       />
                       )}
                       
-                      {!isAccessMode && (
                       <AccessInfoBadge locked={Boolean(student.locked)} compact />
-                      )}
                       
                       {canReceivePoints && (
                       <StudentRemarksBadge
@@ -900,21 +920,13 @@ const ListOfStudentsWithAnswers = ({
                       />
                       )}
                     </div>
-                    {isAccessMode && (
-                      <div className="mt-3 flex justify-end">
-                        <AccessToggle
-                          locked={Boolean(student.locked)}
-                          disabled={isPermissionPending}
-                          onChange={(locked) => handlePermission(student, locked)}
-                        />
-                      </div>
                     )}
                   </CardHeader>
                   
                   {/* Files section */}
                   {!isAccessMode && (
                   <CollapsibleContent>
-                    <CardContent className="pt-0 pb-3">
+                    <CardContent className="px-2.5 pt-0 pb-2">
                       <div className="pt-3 border-t border-border/50 space-y-2">
                         <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                           <LuFile className="h-3.5 w-3.5" />
@@ -1126,6 +1138,7 @@ const ListOfStudentsWithAnswers = ({
                 {canReceivePoints && (
                 <TableCell>
                     <SubmissionStatusBadge
+                        gradingMode={currentGradingMode}
                       student={student}
                       interactive={!isAccessMode}
                     />
@@ -1282,27 +1295,27 @@ const ListOfStudentsWithAnswers = ({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       {/* Access summary */}
       {isAccessMode && (
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
-          <div className="flex flex-col gap-0.5 rounded-lg border bg-muted/30 px-3 py-2">
-            <span className="text-xs text-muted-foreground">{t("Всего студентов")}</span>
-            <span className="text-lg font-semibold leading-none">{uniqueData.length}</span>
+        <div className="grid grid-cols-3 gap-1.5">
+          <div className="flex flex-col gap-0.5 rounded-md border bg-muted/30 px-2 py-1.5">
+            <span className="text-[10px] leading-tight text-muted-foreground sm:text-xs">{t("Всего студентов")}</span>
+            <span className="text-base font-semibold leading-none">{uniqueData.length}</span>
           </div>
-          <div className="flex flex-col gap-0.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2 dark:border-green-800 dark:bg-green-950/30">
-            <span className="flex items-center gap-1 text-xs text-green-700 dark:text-green-400">
-              <LuLockOpen className="h-3 w-3" /> {t("Доступ открыт")}
+          <div className="flex flex-col gap-0.5 rounded-md border border-green-200 bg-green-50 px-2 py-1.5 dark:border-green-800 dark:bg-green-950/30">
+            <span className="flex items-center gap-1 text-[10px] leading-tight text-green-700 sm:text-xs dark:text-green-400">
+              <LuLockOpen className="h-3 w-3 shrink-0" /> {t("Доступ открыт")}
             </span>
-            <span className="text-lg font-semibold leading-none text-green-700 dark:text-green-400">
+            <span className="text-base font-semibold leading-none text-green-700 dark:text-green-400">
               {uniqueData.filter((student) => !student.locked).length}
             </span>
           </div>
-          <div className="flex flex-col gap-0.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 dark:border-red-800 dark:bg-red-950/30">
-            <span className="flex items-center gap-1 text-xs text-red-700 dark:text-red-400">
-              <LuLock className="h-3 w-3" /> {t("Доступ закрыт")}
+          <div className="flex flex-col gap-0.5 rounded-md border border-red-200 bg-red-50 px-2 py-1.5 dark:border-red-800 dark:bg-red-950/30">
+            <span className="flex items-center gap-1 text-[10px] leading-tight text-red-700 sm:text-xs dark:text-red-400">
+              <LuLock className="h-3 w-3 shrink-0" /> {t("Доступ закрыт")}
             </span>
-            <span className="text-lg font-semibold leading-none text-red-700 dark:text-red-400">
+            <span className="text-base font-semibold leading-none text-red-700 dark:text-red-400">
               {uniqueData.filter((student) => student.locked).length}
             </span>
           </div>

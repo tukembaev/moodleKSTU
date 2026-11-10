@@ -7,13 +7,7 @@ import { TaskGroup } from "./TaskGroup";
 import { Plus } from "lucide-react";
 import { FormQuery } from "shared/config/formConfig/formQuery";
 import { useCourseId } from "shared/lib/navigation/hidden-ids";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyMedia,
-  EmptyTitle,
-} from "shared/shadcn/ui/empty";
+import type { ThemeGradingMode } from "entities/Course/model/types/course";
 import { Test, resolveTestPassed, getTestMinPoints } from "entities/Test/model/types/test";
 import {
   TYPE_LABELS,
@@ -34,6 +28,7 @@ export interface CourseListTask {
   week: string;
   result: string;
   max_points: number;
+  grading_mode?: ThemeGradingMode;
   status: boolean;
   locked: boolean;
   type_less: string;
@@ -50,6 +45,7 @@ export interface CourseListTask {
   min_points?: number;
   comment?: string | null;
   needsReview?: boolean | null;
+  retakeAllowed?: boolean | null;
   created_at?: string;
 }
 
@@ -70,6 +66,7 @@ interface TasksListProps {
       is_open: boolean | null;
       locked?: boolean;
       needsReview?: boolean | null;
+      retakeAllowed?: boolean | null;
     }
   ) => void;
 }
@@ -136,6 +133,7 @@ export const TasksList: FC<TasksListProps> = ({
       min_points: getTestMinPoints(test),
       comment: test.comment,
       needsReview: test.needsReview ?? null,
+      retakeAllowed: test.retakeAllowed ?? false,
     }));
   }, [courseTests]);
 
@@ -177,6 +175,29 @@ export const TasksList: FC<TasksListProps> = ({
 
   return (
     <div className="h-full min-h-0 space-y-3 overflow-y-auto pr-1 sm:space-y-4 sm:pr-2">
+      {!isStudent && !hasTypeLessGroup && (
+        <button
+          type="button"
+          onClick={() =>
+            openForm(FormQuery.ADD_THEME, {
+              type: "type_less",
+              id: id || "",
+            })
+          }
+          className="flex w-full items-center gap-2.5 rounded-lg border border-dashed border-border bg-background px-3 py-1.5 text-left transition-colors hover:bg-muted/40"
+        >
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
+            <Plus className="size-3.5" />
+          </span>
+          <span className="min-w-0 flex-1 truncate text-sm font-medium">
+            {t("Добавить новую тему или тест")}
+          </span>
+          <span className="shrink-0 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground">
+            {t("Добавить")}
+          </span>
+        </button>
+      )}
+
       {Object.entries(groupedTasks).map(([type, typeTasks]) => (
         <TaskGroup
           key={type}
@@ -193,34 +214,6 @@ export const TasksList: FC<TasksListProps> = ({
         <div className="text-center py-12 text-muted-foreground">
           <p className="text-lg">{t("Задания пока не добавлены")}</p>
         </div>
-      )}
-
-      {!isStudent && !hasTypeLessGroup && (
-        <Empty className="border border-dashed border-border bg-background rounded-lg w-full mt-6">
-          <EmptyContent>
-            <EmptyMedia variant="icon">
-              <Plus size={24} />
-            </EmptyMedia>
-            <EmptyTitle>{t("Добавить новую тему или тест")}</EmptyTitle>
-            <EmptyDescription>
-              {t(
-                "Нажмите кнопку ниже, чтобы добавить новую тему или заранее созданный тест"
-              )}
-            </EmptyDescription>
-
-            <button
-              onClick={() =>
-                openForm(FormQuery.ADD_THEME, {
-                  type: "type_less",
-                  id: id || "",
-                })
-              }
-              className="mt-4 px-4 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90"
-            >
-              {t("Добавить")}{" "}
-            </button>
-          </EmptyContent>
-        </Empty>
       )}
     </div>
   );

@@ -1,3 +1,6 @@
+import { resolveGradingMode } from "features/Course/forms/add-theme/add-theme-constants";
+import { ThemeResultLabel } from "../ThemeResultLabel";
+import type { ThemeGradingMode } from "entities/Course/model/types/course";
 import { WeekTheme } from "entities/Course/model/types/course";
 import { useTranslation } from "react-i18next";
 import { 
@@ -122,7 +125,9 @@ const ThemeStatusBadge: React.FC<{
   status: boolean;
   result: string | number;
   locked: boolean;
-}> = ({ status, result, locked }) => {
+  gradingMode?: ThemeGradingMode;
+  passed?: boolean | null;
+}> = ({ status, result, locked, gradingMode, passed }) => {
   const { t } = useTranslation();
   if (locked) {
     return (
@@ -133,11 +138,33 @@ const ThemeStatusBadge: React.FC<{
     );
   }
   
-  if (status) {
+  if (gradingMode === "none") return null;
+
+  if (gradingMode === "pass_fail") {
+    return (
+      <Badge variant="secondary" className="gap-1.5">
+        <ThemeResultLabel gradingMode="pass_fail" passed={passed} submitted={status} />
+      </Badge>
+    );
+  }
+
+  const hasSavedPoints =
+    result !== null && result !== undefined && result !== "" && result !== "—";
+
+  if (hasSavedPoints) {
     return (
       <Badge className="gap-1.5 bg-green-50 text-green-600 border-green-200 hover:bg-green-100 dark:bg-green-950/50 dark:text-green-400 dark:border-green-800">
         <CheckCircle2 className="h-3 w-3" />
         {t("{{count}} балла", { count: result })}
+      </Badge>
+    );
+  }
+
+  if (status) {
+    return (
+      <Badge variant="secondary" className="gap-1.5 text-muted-foreground">
+        <Clock className="h-3 w-3" />
+        {t("На проверке")}
       </Badge>
     );
   }
@@ -334,6 +361,8 @@ export const GridWeekThemes: React.FC<WeekThemeViewProps> = ({
                     status={theme.status} 
                     result={theme.result} 
                     locked={theme.locked} 
+                    gradingMode={resolveGradingMode(theme)}
+                    passed={theme.passed}
                   />
                 )}
                 {!isStudent && theme.locked && (
@@ -363,7 +392,7 @@ export const GridWeekThemes: React.FC<WeekThemeViewProps> = ({
               {/* Footer */}
               <div className="flex justify-between items-center mt-auto pt-3 border-t border-border/50">
                 <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                  {theme.max_points && (
+                  {resolveGradingMode(theme) === "points" && theme.max_points > 0 && (
                     <UseTooltip text={t("Максимальный балл")}>
                       <div className="flex items-center gap-1.5 font-medium">
                         <div className="p-1 rounded bg-primary/10">
@@ -539,7 +568,7 @@ export const ListWeekThemes: React.FC<WeekThemeViewProps> = ({
                   
                   {/* Right side - Stats and status */}
                   <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-                    {theme.max_points && (
+                    {resolveGradingMode(theme) === "points" && theme.max_points > 0 && (
                       <UseTooltip text={t("Максимальный балл")}>
                         <div className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
                           <div className="p-1 rounded bg-primary/10">
@@ -555,6 +584,8 @@ export const ListWeekThemes: React.FC<WeekThemeViewProps> = ({
                         status={theme.status} 
                         result={theme.result} 
                         locked={theme.locked} 
+                    gradingMode={resolveGradingMode(theme)}
+                    passed={theme.passed}
                       />
                     )}
                     
@@ -580,7 +611,14 @@ export const ListWeekThemes: React.FC<WeekThemeViewProps> = ({
                   )}
                   
                   {/* Progress indicator for student */}
-                  {isStudent && theme.status && theme.max_points && (
+                  {isStudent &&
+                  resolveGradingMode(theme) === "points" &&
+                  theme.max_points > 0 &&
+                  theme.result !== null &&
+                  theme.result !== undefined &&
+                  theme.result !== "" &&
+                  theme.result !== "—" &&
+                  !Number.isNaN(Number(theme.result)) && (
                     <div className="p-3 rounded-lg bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800 space-y-2">
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-sm font-medium text-green-700 dark:text-green-400">

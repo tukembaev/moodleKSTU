@@ -27,9 +27,18 @@ export const API_EDU_URL = `${API_HOST}/api/v1/edu/`;
 /** LMS educations users endpoints (профили курсов и т.п.) */
 export const API_USERS_URL = `${API_HOST}/api/v1/users/`;
 
+/**
+ * Local dev talks to the users service through the Vite proxy (`/users`),
+ * so auth cookies are first-party on localhost. A direct call to
+ * uadmin.kstu.kg stores third-party cookies, and Chrome drops them on
+ * reload while DevTools is open.
+ */
+const LOCAL_USERS_SERVICE_URL = "/users/api/v1/";
+
 /** Shared UNET users-service (cookie SSO) */
 export const API_USERS_SERVICE_URL =
-  explicitUsersService || PROD_USERS_SERVICE_ORIGIN;
+  explicitUsersService ||
+  (API_TARGET === "local" ? LOCAL_USERS_SERVICE_URL : PROD_USERS_SERVICE_ORIGIN);
 
 export const API_NOTIFICATION_URL = `${PROD_NOTIFICATION_ORIGIN}/`;
 

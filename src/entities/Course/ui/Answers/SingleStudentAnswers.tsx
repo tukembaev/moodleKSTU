@@ -9,7 +9,8 @@ import { TeacherGradeComment } from "entities/Course/lib/teacherComment";
 import { courseQueries } from "entities/Course/model/services/courseQueryFactory";
 import { FileAnswer } from "entities/Course/model/types/course";
 import { remarksQueries } from "entities/Remarks";
-import { isGradableThemeType, isAntiplagiatThemeType } from "features/Course/forms/add-theme/add-theme-constants";
+import { ThemeResultLabel } from "../ThemeResultLabel";
+import { isSubmittableTheme, isAntiplagiatThemeType, isPassFailTheme } from "features/Course/forms/add-theme/add-theme-constants";
 import { DragEvent, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown, LuUpload } from "react-icons/lu";
@@ -47,7 +48,7 @@ const SingleStudentAnswers = ({
   const courseId = useCourseId();
   const { data: courseDetails } = useQuery(courseQueries.allTasks(courseId || null));
   const theme = courseDetails?.detail?.find((item) => item.id === id);
-  const canReceivePoints = isGradableThemeType(theme?.type_less);
+  const canReceivePoints = isSubmittableTheme(theme);
   const { data: themeRemarks = [] } = useQuery({
     ...remarksQueries.byTheme(id),
     enabled: canReceivePoints,
@@ -176,7 +177,13 @@ const SingleStudentAnswers = ({
             {t("Мои файлы")}
           </p>
           <span className="flex shrink-0 items-center gap-2">
-            {canReceivePoints && theme?.result != null && theme.result !== "—" ? (
+            {canReceivePoints && isPassFailTheme(theme) && theme?.passed != null ? (
+              <ThemeResultLabel
+                gradingMode="pass_fail"
+                passed={theme.passed}
+                className="text-sm"
+              />
+            ) : canReceivePoints && !isPassFailTheme(theme) && theme?.result != null && theme.result !== "—" ? (
               <p className="text-sm text-muted-foreground">
                 {t("Оценка: {{result}}", { result: theme.result })}
                 {theme.max_points != null ? ` / ${theme.max_points}` : ""}

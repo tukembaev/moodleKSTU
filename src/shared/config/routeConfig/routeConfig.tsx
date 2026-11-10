@@ -22,6 +22,7 @@ import CourseDetails from "entities/Course/ui/CourseDetails";
 import CourseInvitePage from "pages/CourseInvitePage/ui/CourseInvitePage";
 import { WorkloadPage } from "pages/WorkloadPage";
 import { AntiplagiatPage } from "pages/AntiplagiatPage";
+import { VkrReportPage } from "pages/VkrReportPage";
 import { TodayPage } from "pages/TodayPage";
 import { TeacherGuidePage } from "pages/TeacherGuidePage";
 import {
@@ -82,6 +83,11 @@ export const routeConfig: Record<AppRoutes, AppRoutesProps> = {
     path: RoutePath[AppRoutes.ANTIPLAGIAT],
     element: <AntiplagiatPage />,
     breadcrumbName: "Антиплагиат",
+  },
+  [AppRoutes.VKR_REPORT]: {
+    path: RoutePath[AppRoutes.VKR_REPORT],
+    element: <VkrReportPage />,
+    breadcrumbName: "Отчет по ВКР",
   },
   [AppRoutes.COURSE_INVITE]: {
     path: RoutePath[AppRoutes.COURSE_INVITE],

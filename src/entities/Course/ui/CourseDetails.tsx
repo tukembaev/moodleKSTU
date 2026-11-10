@@ -212,7 +212,10 @@ const CourseDetails = () => {
           <div className="flex min-w-0 items-start gap-1.5 md:gap-3 md:pt-2">
             <div className="flex min-w-0 flex-1 flex-col gap-1.5 md:gap-3">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h1 className="min-w-0 text-lg font-bold leading-snug tracking-tight break-words md:text-2xl lg:text-4xl">
+              <h1
+                className="min-w-0 text-lg font-bold leading-snug tracking-tight break-words line-clamp-2 md:text-2xl lg:text-3xl"
+                title={courseModulesData?.discipline_name}
+              >
                 {courseModulesData?.discipline_name}
               </h1>
               {archived && (

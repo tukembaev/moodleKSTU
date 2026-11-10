@@ -9,6 +9,8 @@ import {
   useSetTestAvailability,
   useDeleteTest,
   useResetTestResult,
+  useAllowTestRetake,
+  useCancelTestRetake,
 } from "features/Test/model/services/test_queries";
 import { getAllTest, getTestQuestions, getTestResults } from "./testAPI";
 
@@ -38,4 +40,6 @@ export const testQueries = {
   set_availability: () => useSetTestAvailability(),
   delete_test: () => useDeleteTest(),
   reset_result: () => useResetTestResult(),
+  allow_retake: () => useAllowTestRetake(),
+  cancel_retake: () => useCancelTestRetake(),
 };

@@ -134,7 +134,8 @@ const TestList = () => {
                         }
                       />
                     </div>
-                  ) : passed == null && theme.needsReview !== true ? (
+                  ) : theme.retakeAllowed === true ||
+                    (passed == null && theme.needsReview !== true) ? (
                     <Button
                       className="shadow-none w-full mt-2 h-8 text-sm"
                       variant="outline"

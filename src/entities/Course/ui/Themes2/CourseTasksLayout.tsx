@@ -131,6 +131,7 @@ export const CourseTasksLayout: FC<CourseTasksLayoutProps> = ({
       is_open: boolean | null;
       locked?: boolean;
       needsReview?: boolean | null;
+      retakeAllowed?: boolean | null;
     }
   ) => {
     if (kind === "test" && isStudent) {
@@ -138,6 +139,7 @@ export const CourseTasksLayout: FC<CourseTasksLayoutProps> = ({
         passed: meta?.passed,
         is_open: meta?.is_open,
         needsReview: meta?.needsReview,
+        retakeAllowed: meta?.retakeAllowed,
       })) {
         return;
       }
@@ -155,7 +157,7 @@ export const CourseTasksLayout: FC<CourseTasksLayoutProps> = ({
   useMobileBackHandler(isStacked && hasSelection, () => selectItem(null));
 
   return (
-    <div className="grid min-h-0 gap-3 sm:gap-4 lg:h-[calc(100dvh-13rem)] lg:max-h-[calc(100dvh-13rem)] lg:grid-cols-[minmax(0,30%)_minmax(0,70%)] lg:gap-6 lg:overflow-hidden">
+    <div className="grid min-h-0 gap-3 sm:gap-4 lg:h-full lg:max-h-full lg:grid-cols-[minmax(0,30%)_minmax(0,70%)] lg:gap-6 lg:overflow-hidden">
       <div
         className={cn(
           "min-h-0 overflow-hidden",

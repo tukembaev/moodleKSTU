@@ -133,6 +133,36 @@ export interface ResetTestResultResponse {
   course_id: string;
 }
 
+export interface AllowTestRetakeResponse {
+  message: string;
+  test_id: string;
+  student_id: number;
+  course_id: string;
+  retakeAllowed: boolean;
+}
+
+export const allowTestRetake = async (
+  data: ResetTestResultPayload
+): Promise<AllowTestRetakeResponse> => {
+  const response = await $api_edu.post(`tests/${data.test_id}/allow-retake/`, {
+    student_id: data.student_id,
+    course_id: data.course_id,
+  });
+  return response.data;
+};
+
+export const cancelTestRetake = async (
+  data: ResetTestResultPayload
+): Promise<AllowTestRetakeResponse> => {
+  const response = await $api_edu.delete(`tests/${data.test_id}/allow-retake/`, {
+    data: {
+      student_id: data.student_id,
+      course_id: data.course_id,
+    },
+  });
+  return response.data;
+};
+
 export const resetTestResult = async (
   data: ResetTestResultPayload
 ): Promise<ResetTestResultResponse> => {

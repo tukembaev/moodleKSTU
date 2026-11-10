@@ -165,7 +165,7 @@ const CourseCard = ({
   const canDelete = canShowDeleteCourse(course, canArchive, forceArchived);
 
   return (
-    <div className="group flex min-w-1/3 flex-col gap-3 rounded-2xl border bg-card p-3 shadow-sm transition-all duration-300 hover:border-foreground/15 hover:shadow-md">
+    <div className="group flex h-fit min-w-0 flex-col gap-3 self-start rounded-2xl border bg-card p-3 shadow-sm transition-all duration-300 hover:border-foreground/15 hover:shadow-md">
       <div className="relative overflow-hidden rounded-xl bg-muted/70 p-4 dark:bg-muted/40">
         <span
           aria-hidden
@@ -175,7 +175,7 @@ const CourseCard = ({
         </span>
         <div className="relative flex flex-col gap-4">
           <div className="flex items-start justify-between gap-2">
-            <h3 className="text-xl font-semibold leading-snug tracking-tight">
+            <h3 className="min-w-0 flex-1 break-words text-xl font-semibold leading-snug tracking-tight">
               {course.discipline_name}
             </h3>
             <div className="mt-0.5 flex shrink-0 items-center gap-2">
@@ -335,7 +335,7 @@ const AddCourseCard = ({ onClick }: { onClick: () => void }) => {
   const { t } = useTranslation();
   return (
     <div
-      className="group flex min-w-1/3 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-5 py-8 transition-all duration-300 hover:border-primary/50 hover:bg-primary/5"
+      className="group flex h-fit min-w-0 cursor-pointer flex-col items-center justify-center self-start rounded-2xl border-2 border-dashed px-5 py-8 transition-all duration-300 hover:border-primary/50 hover:bg-primary/5"
       onClick={onClick}
     >
       <UseTooltip text={t("Создать курс")}>
@@ -380,7 +380,7 @@ const CourseCardsGrid = ({
   const openForm = useForm();
 
   return (
-    <div className="mt-2 grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mx-auto">
+    <div className="mx-auto mt-2 grid items-start gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {isLoading ? (
         <SpringPopupList>
           {Array.from({ length: 5 }).map((_, index) => (

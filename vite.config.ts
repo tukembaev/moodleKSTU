@@ -1,21 +1,60 @@
 import path from "path"
+import type { IncomingMessage } from "http"
 import react from "@vitejs/plugin-react"
-import { defineConfig } from "vite"
+import { defineConfig, type ProxyOptions } from "vite"
 import tailwindcss from "@tailwindcss/vite"
 import { API_TARGET, LOCAL_DJANGO_ORIGIN } from "./src/shared/api/api-target"
 // import basicSsl from "@vitejs/plugin-basic-ssl"
 // import { analyzer } from 'vite-bundle-analyzer'
+
+/**
+ * Auth cookies from uadmin come as Domain=.kstu.kg; Secure; SameSite=None.
+ * On http://localhost Chrome keeps them until DevTools is open, then drops
+ * the whole jar on reload. Rewrite them into ordinary first-party cookies.
+ */
+function relaxDevCookies(proxyRes: IncomingMessage, req: IncomingMessage) {
+  const raw = proxyRes.headers["set-cookie"]
+  if (!raw?.length) return
+  const browserIsHttps = Boolean(
+    (req.socket as { encrypted?: boolean }).encrypted
+  )
+  proxyRes.headers["set-cookie"] = raw.map((cookie) => {
+    let next = cookie
+      .replace(/;\s*Domain=[^;]*/gi, "")
+      .replace(/;\s*Partitioned/gi, "")
+      .replace(/;\s*Path=[^;]*/i, "; Path=/")
+    if (!/;\s*Path=/i.test(next)) next += "; Path=/"
+    if (!browserIsHttps) {
+      next = next
+        .replace(/;\s*Secure/gi, "")
+        .replace(/;\s*SameSite=None/gi, "; SameSite=Lax")
+    }
+    return next
+  })
+}
+
+const cookieProxy: ProxyOptions = {
+  changeOrigin: true,
+  configure: (proxy) => {
+    proxy.on("proxyRes", relaxDevCookies)
+  },
+}
 
 const localProxy =
   API_TARGET === "local"
     ? {
         "/api": {
           target: LOCAL_DJANGO_ORIGIN,
-          changeOrigin: true,
+          ...cookieProxy,
         },
         "/media": {
           target: LOCAL_DJANGO_ORIGIN,
           changeOrigin: true,
+        },
+        "/users": {
+          target: "https://uadmin.kstu.kg",
+          secure: true,
+          ...cookieProxy,
         },
       }
     : undefined;

@@ -77,7 +77,7 @@ const TestResults: FC<TestResultsProps> = ({
       <div
         className={cn(
           "flex flex-col gap-6",
-          compact ? "h-full overflow-auto p-4" : "min-h-screen py-6 px-4 max-w-7xl mx-auto"
+          compact ? "h-full min-w-0 overflow-auto p-4" : "min-h-screen py-6 px-4 max-w-7xl mx-auto"
         )}
       >
         {!compact && <Skeleton className="h-12 w-64" />}
@@ -95,7 +95,7 @@ const TestResults: FC<TestResultsProps> = ({
     <div
       className={cn(
         "flex flex-col gap-6",
-        compact ? "h-full overflow-auto p-4" : "min-h-screen py-6 px-4 mx-auto"
+        compact ? "h-full min-w-0 overflow-auto p-4" : "min-h-screen py-6 px-4 mx-auto"
       )}
     >
       <div className="flex flex-col gap-4">
@@ -139,7 +139,12 @@ const TestResults: FC<TestResultsProps> = ({
 
       {!compact && <Separator />}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div
+        className={cn(
+          "grid gap-3",
+          compact ? "grid-cols-1 min-[420px]:grid-cols-2" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4"
+        )}
+      >
         <Card className="shadow-sm">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">

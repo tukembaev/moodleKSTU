@@ -11,6 +11,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "shared/shadcn/ui/dropdown-menu";
+import type { ThemeGradingMode } from "entities/Course/model/types/course";
 import { FieldLabel } from "shared/components/FieldLabel";
 import { Textarea } from "shared/shadcn/ui/textarea";
 
@@ -20,6 +21,8 @@ export function SetMark({
   max_points,
   points,
   comment,
+  gradingMode = "points",
+  passed,
   children,
 }: {
   text: string;
@@ -27,12 +30,16 @@ export function SetMark({
   max_points: number;
   points?: number;
   comment?: string | null;
+  gradingMode?: ThemeGradingMode;
+  passed?: boolean | null;
   children: React.ReactNode;
 }) {
   const { t } = useTranslation();
   const { mutate: rate_answer, isPending } = courseQueries.rate_answer();
   const [open, setOpen] = useState(false);
   const [score, setScore] = useState(points ?? 0);
+  const [passedValue, setPassedValue] = useState<boolean | null>(passed ?? null);
+  const isPassFail = gradingMode === "pass_fail";
   const [teacherComment, setTeacherComment] = useState(comment ?? "");
   const existingComment = teacherCommentText(comment);
 
@@ -40,15 +47,17 @@ export function SetMark({
     setOpen(nextOpen);
     if (nextOpen) {
       setScore(points ?? 0);
+      setPassedValue(passed ?? null);
       setTeacherComment(comment ?? "");
     }
   };
 
   const handleSubmit = () => {
+    if (isPassFail && passedValue === null) return;
     rate_answer(
       {
         answer: id as string,
-        points: score,
+        ...(isPassFail ? { passed: passedValue as boolean } : { points: score }),
         comment: existingComment ?? (teacherComment.trim() || null),
       },
       {
@@ -65,11 +74,30 @@ export function SetMark({
           {text}
         </DropdownMenuLabel>
 
-        <GaugeWithSliderSmall
-          score={score}
-          maxScore={Number(max_points)}
-          onChange={setScore}
-        />
+        {isPassFail ? (
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              type="button"
+              variant={passedValue === true ? "default" : "outline"}
+              onClick={() => setPassedValue(true)}
+            >
+              {t("Зачтено")}
+            </Button>
+            <Button
+              type="button"
+              variant={passedValue === false ? "destructive" : "outline"}
+              onClick={() => setPassedValue(false)}
+            >
+              {t("Не зачтено")}
+            </Button>
+          </div>
+        ) : (
+          <GaugeWithSliderSmall
+            score={score}
+            maxScore={Number(max_points)}
+            onChange={setScore}
+          />
+        )}
 
         <div className="mt-4 space-y-1.5">
           <FieldLabel
@@ -99,7 +127,7 @@ export function SetMark({
         <Button
           className="mt-5 flex w-full gap-2"
           variant={"outline"}
-          disabled={isPending}
+          disabled={isPending || (isPassFail && passedValue === null)}
           onClick={() => handleSubmit()}
         >
           {t("Применить")}

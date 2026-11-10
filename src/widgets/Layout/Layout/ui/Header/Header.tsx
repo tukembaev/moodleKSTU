@@ -1,4 +1,4 @@
-import { BookOpen } from "lucide-react";
+import { BookOpen, ChevronDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "shared/components/LanguageSwitcher";
 import { DEPARTMENT_PERMISSION } from "entities/User/lib/permissions";
@@ -7,10 +7,19 @@ import { useAuth } from "shared/hooks";
 import { AppRoutes, RoutePath } from "shared/config/routeConfig/routePath";
 import { cn } from "shared/lib/utils";
 import { Button } from "shared/shadcn/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "shared/shadcn/ui/dropdown-menu";
 import { HeaderNotifications } from "./lib/HeaderNotifications";
 import { HeaderSearch } from "./lib/HeaderSearch";
 import { HeaderUserMenu } from "./lib/HeaderUserMenu";
 import { Link, NavLink, useLocation } from "react-router-dom";
+
+const reportItemClass = (isActive: boolean) =>
+  cn(isActive && "bg-accent text-accent-foreground");
 
 const navLinkClass = (isActive: boolean) =>
   cn(
@@ -26,6 +35,11 @@ const Header = () => {
   const location = useLocation();
   const isStudent = auth.isStudent;
   const { hasAccess: canSeeWorkload } = useHasPermission(DEPARTMENT_PERMISSION);
+  const isReportsActive = [
+    RoutePath[AppRoutes.WORKLOAD],
+    RoutePath[AppRoutes.ANTIPLAGIAT],
+    RoutePath[AppRoutes.VKR_REPORT],
+  ].some((path) => location.pathname.startsWith(path));
 
   if (!auth.isAuthenticated) {
     return null;
@@ -70,24 +84,55 @@ const Header = () => {
                   {t("Коллекция вопросов")}
                 </NavLink>
                 {canSeeWorkload && (
-                  <>
-                    <NavLink
-                      to={RoutePath[AppRoutes.WORKLOAD]}
-                      className={navLinkClass(
-                        location.pathname.startsWith(RoutePath[AppRoutes.WORKLOAD])
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      className={cn(
+                        navLinkClass(isReportsActive),
+                        "inline-flex items-center gap-1"
                       )}
                     >
-                      {t("Нагрузка")}
-                    </NavLink>
-                    <NavLink
-                      to={RoutePath[AppRoutes.ANTIPLAGIAT]}
-                      className={navLinkClass(
-                        location.pathname.startsWith(RoutePath[AppRoutes.ANTIPLAGIAT])
-                      )}
-                    >
-                      {t("Антиплагиат")}
-                    </NavLink>
-                  </>
+                      {t("Отчетность")}
+                      <ChevronDown className="size-3.5 opacity-70" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="min-w-44">
+                      <DropdownMenuItem asChild>
+                        <Link
+                          to={RoutePath[AppRoutes.WORKLOAD]}
+                          className={reportItemClass(
+                            location.pathname.startsWith(
+                              RoutePath[AppRoutes.WORKLOAD]
+                            )
+                          )}
+                        >
+                          {t("Нагрузка")}
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link
+                          to={RoutePath[AppRoutes.ANTIPLAGIAT]}
+                          className={reportItemClass(
+                            location.pathname.startsWith(
+                              RoutePath[AppRoutes.ANTIPLAGIAT]
+                            )
+                          )}
+                        >
+                          {t("Антиплагиат")}
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link
+                          to={RoutePath[AppRoutes.VKR_REPORT]}
+                          className={reportItemClass(
+                            location.pathname.startsWith(
+                              RoutePath[AppRoutes.VKR_REPORT]
+                            )
+                          )}
+                        >
+                          {t("Отчет по ВКР")}
+                        </Link>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 )}
               </>
             )}
