@@ -3,12 +3,18 @@ import {
   getTestMinPoints,
   normalizeListedTest,
   Test,
+  TestCourse,
   TestDetails,
   TestResult,
   TestSubmissionPayload,
   TestSubmissionResponse,
 } from "../types/test";
 import { TestPayload } from "features/Test/model/types/test_payload";
+
+export const getTestCourses = async (): Promise<TestCourse[]> => {
+  const response = await $api_edu.get(`testing/courses/`);
+  return response.data;
+};
 
 export const getAllTest = async (courseId?: string): Promise<Test[]> => {
   const response = await $api_edu.get(`testing/`, {
@@ -90,6 +96,18 @@ export interface AttachTestToCourseResponse {
 export const attachTestToCourse = async (
   data: AttachTestToCoursePayload
 ): Promise<AttachTestToCourseResponse> => {
+  const response = await $api_edu.post(`tests/attach-to-course/`, data);
+  return response.data;
+};
+
+export interface AttachTestsToCoursePayload {
+  course_id: string;
+  test_ids: string[];
+}
+
+export const attachTestsToCourse = async (
+  data: AttachTestsToCoursePayload
+): Promise<AttachTestToCourseResponse & { test_ids?: string[] }> => {
   const response = await $api_edu.post(`tests/attach-to-course/`, data);
   return response.data;
 };

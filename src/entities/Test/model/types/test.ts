@@ -5,6 +5,14 @@ import type {
 import { resolveQuestionType } from "shared/components/QuestionEditor";
 import { hasActiveLocalAttempt } from "../lib/attemptDraftCache";
 
+export interface TestCourse {
+  id: string;
+  discipline_name: string;
+  organization_name?: string | null;
+  icon?: string | null;
+  tests_count: number;
+}
+
 export interface Test {
   id: string;
   title: string;

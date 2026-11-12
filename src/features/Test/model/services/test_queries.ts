@@ -6,7 +6,9 @@ import {
   createTest,
   createTestWithFormData,
   attachTestToCourse,
+  attachTestsToCourse,
   AttachTestToCoursePayload,
+  AttachTestsToCoursePayload,
   updateTest,
   updateTestWithFormData,
   setTestAvailability,
@@ -80,6 +82,31 @@ export const useAttachTestToCourse = () => {
       toast.promise(mutationPromise, {
         loading: i18n.t("Прикрепляем тест к курсу..."),
         success: i18n.t("Тест прикреплён к курсу. Откройте его, чтобы студенты могли пройти."),
+      });
+      return mutationPromise;
+    },
+    onError: (error) => {
+      toast.warning(getMutationErrorMessage(error));
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["course"] });
+      queryClient.invalidateQueries({ queryKey: ["test"] });
+      queryClient.invalidateQueries({ queryKey: ["course", "tests"] });
+    },
+  });
+};
+
+export const useAttachTestsToCourse = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: AttachTestsToCoursePayload) => {
+      const mutationPromise = attachTestsToCourse(data);
+      toast.promise(mutationPromise, {
+        loading: i18n.t("Прикрепляем тесты к курсу..."),
+        success:
+          data.test_ids.length === 1
+            ? i18n.t("Тест прикреплён к курсу. Откройте его, чтобы студенты могли пройти.")
+            : i18n.t("Тесты прикреплены к курсу. Откройте их, чтобы студенты могли пройти."),
       });
       return mutationPromise;
     },

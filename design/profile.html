@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Мой профиль · Unet LMS</title>
+<link rel="stylesheet" href="css/app.css">
+<script src="js/icons.js"></script>
+<script src="js/app.js"></script>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <a class="iconbtn" href="menu.html" aria-label="Назад"><i data-i="chevron-left"></i></a>
+    <div class="topbar__title">Мой профиль</div>
+    <button class="iconbtn" data-sheet="s-edit" aria-label="Редактировать"><i data-i="pencil"></i></button>
+  </header>
+  <main class="content">
+    <div class="stack">
+      <div class="profilehero">
+        <div class="avatar__edit">
+          <span class="avatar avatar--xl avatar--a">НБ</span>
+          <button class="iconbtn" data-sheet="s-avatar" aria-label="Поменять аватар"><i data-i="camera" class="i-sm"></i></button>
+        </div>
+        <h1>Нурбеков Бакыт Асанович</h1>
+        <p class="sm muted">nurbekov · nurbekov@kstu.kg</p>
+        <span class="badge only-student">Студент · ПИм-1-25</span>
+        <span class="badge only-teacher">Старший преподаватель</span>
+      </div>
+      <div class="card">
+        <div class="kv"><span>Телефон</span><b>+996 555 12 34 56</b></div>
+        <div class="kv"><span>Telegram</span><b>@nurbekov</b></div>
+        <div class="kv"><span>Пол</span><b>Мужской</b></div>
+        <div class="kv"><span>Дата рождения</span><b>12 марта 1988</b></div>
+        <div class="kv"><span>Институт</span><b>ИТ</b></div>
+      </div>
+      <div class="card">
+        <h3 class="card__title">О себе</h3>
+        <p class="sm mt-2">Веду курсы по программированию и базам данных. Консультации — по записи в Telegram.</p>
+      </div>
+      <div class="only-student card">
+        <div class="kv"><span>Группа</span><b>ПИм-1-25</b></div>
+        <div class="kv"><span>Факультет</span><b>Информационных технологий</b></div>
+        <div class="kv"><span>Специальность</span><b>Программная инженерия</b></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="sheet" id="s-edit">
+    <div class="sheet__panel">
+      <div class="sheet__head"><h3>Редактировать профиль</h3><button class="iconbtn" data-close><i data-i="x"></i></button></div>
+      <div class="sheet__body stack">
+        <div class="field"><label>Номер телефона</label><input class="input" value="+996 555 12 34 56"></div>
+        <div class="field"><label>Telegram</label><input class="input" value="nurbekov" placeholder="без @"></div>
+        <div class="field"><label>О себе</label><textarea class="textarea">Веду курсы по программированию и базам данных.</textarea></div>
+      </div>
+      <div class="sheet__foot"><button class="btn" data-close>Отмена</button><button class="btn btn--primary" data-close data-toast="Профиль сохранён">Сохранить</button></div>
+    </div>
+  </div>
+  <div class="sheet" id="s-avatar">
+    <div class="sheet__panel">
+      <div class="sheet__head"><h3>Поменять аватар</h3><button class="iconbtn" data-close><i data-i="x"></i></button></div>
+      <div class="sheet__body stack" style="align-items:center">
+        <span class="avatar avatar--xl avatar--a">НБ</span>
+        <button class="btn btn--outline"><i data-i="image" class="i-sm"></i>Выбрать фото</button>
+      </div>
+      <div class="sheet__foot"><button class="btn" data-close>Отмена</button><button class="btn btn--primary" data-close data-toast="Аватар обновлён">Сохранить</button></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

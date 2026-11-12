@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Профиль · Unet LMS</title>
+<link rel="stylesheet" href="css/app.css">
+<script src="js/icons.js"></script>
+<script src="js/app.js"></script>
+</head>
+<body>
+<div class="app">
+  <main class="content content--top">
+    <a class="card hstack" href="profile.html" style="gap:14px">
+      <span class="avatar avatar--lg avatar--a">НБ</span>
+      <span class="grow">
+        <b class="lg">Нурбеков Бакыт</b>
+        <p class="sm muted">nurbekov@kstu.kg</p>
+        <span class="badge mt-1 only-student">Студент · ПИм-1-25</span>
+        <span class="badge mt-1 only-teacher">Преподаватель · ПОКС</span>
+      </span>
+      <i data-i="chevron-right" class="faint"></i>
+    </a>
+
+    <p class="overline mt-4">Аккаунт</p>
+    <div class="list">
+      <a class="row" href="profile.html"><span class="row__icon"><i data-i="user"></i></span><span class="row__body"><b>Мой профиль</b></span><i data-i="chevron-right" class="faint"></i></a>
+      <a class="row" href="today.html"><span class="row__icon"><i data-i="calendar-days"></i></span><span class="row__body"><b>Сегодня</b></span></a>
+      <a class="row" href="courses.html"><span class="row__icon"><i data-i="book-open"></i></span><span class="row__body"><b>Мои курсы</b></span></a>
+      <a class="row" href="remarks.html"><span class="row__icon"><i data-i="message-square"></i></span><span class="row__body"><b>Замечания</b></span><span class="badge badge--count">2</span></a>
+      <a class="row" href="search.html"><span class="row__icon"><i data-i="search"></i></span><span class="row__body"><b>Поиск</b></span></a>
+    </div>
+
+    <p class="overline mt-4">Приложение</p>
+    <div class="list">
+      <button class="row" data-sheet="s-lang"><span class="row__icon"><i data-i="globe"></i></span><span class="row__body"><b>Язык</b></span><span class="row__end">Русский <i data-i="chevron-right"></i></span></button>
+      <label class="row"><span class="row__icon"><i data-i="moon"></i></span><span class="row__body"><b>Тёмная тема</b></span><span class="switch"><input type="checkbox" data-theme-switch><span></span></span></label>
+      <button class="row only-student" data-sheet="s-role"><span class="row__icon"><i data-i="refresh"></i></span><span class="row__body"><b>Сменить профиль</b><small>Сейчас: студент</small></span></button>
+      <button class="row only-teacher" data-sheet="s-role"><span class="row__icon"><i data-i="refresh"></i></span><span class="row__body"><b>Сменить профиль</b><small>Сейчас: сотрудник</small></span></button>
+    </div>
+
+    <div class="list mt-3">
+      <a class="row row--danger" href="index.html"><span class="row__icon"><i data-i="log-out"></i></span><span class="row__body"><b>Выйти</b></span></a>
+    </div>
+  </main>
+
+  <nav class="tabbar">
+    <a class="tab" href="today.html"><i data-i="calendar-days"></i>Сегодня</a>
+    <a class="tab" href="courses.html"><i data-i="book-open"></i>Курсы</a>
+    <a class="tab" href="notifications.html"><i data-i="bell"></i><span class="tab__badge">3</span>Уведомления</a>
+    <a class="tab is-active" href="menu.html"><i data-i="user"></i>Профиль</a>
+  </nav>
+
+  <div class="sheet" id="s-lang">
+    <div class="sheet__panel">
+      <div class="sheet__head"><h3>Язык</h3><button class="iconbtn" data-close><i data-i="x"></i></button></div>
+      <div class="sheet__body stack stack--sm">
+        <label class="option"><input type="radio" name="lang" checked><span class="option__body">Русский</span></label>
+        <label class="option"><input type="radio" name="lang"><span class="option__body">Кыргызча</span></label>
+        <label class="option"><input type="radio" name="lang"><span class="option__body">English</span></label>
+      </div>
+    </div>
+  </div>
+  <div class="sheet" id="s-role">
+    <div class="sheet__panel">
+      <div class="sheet__head"><h3>Выберите профиль</h3><button class="iconbtn" data-close><i data-i="x"></i></button></div>
+      <div class="sheet__body stack stack--sm">
+        <a class="profile-choice" href="today.html" data-set-role="teacher"><span class="row__icon row__icon--info"><i data-i="graduation-cap"></i></span><span class="grow"><b>Сотрудник</b><br><small>Старший преподаватель</small></span></a>
+        <a class="profile-choice" href="today.html" data-set-role="student"><span class="row__icon row__icon--success"><i data-i="book-open"></i></span><span class="grow"><b>Студент</b><br><small>ПИм-1-25</small></span></a>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

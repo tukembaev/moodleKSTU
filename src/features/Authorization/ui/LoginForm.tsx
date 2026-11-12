@@ -10,6 +10,7 @@ import {
   ProfileContext,
   selectAuthContext,
   authByPassword,
+  performLogout,
 } from "shared/lib/auth";
 import { getPostLoginPath } from "shared/lib/navigation/hidden-ids";
 import { GoogleIcon } from "shared/assets";
@@ -19,9 +20,23 @@ import { FieldLabel } from "shared/components/FieldLabel";
 import { onFormInvalid, requiredField } from "shared/lib/onFormInvalid";
 import { toast } from "sonner";
 import { useForm } from "react-hook-form";
+import { getCurrentUser } from "entities/User/model/userAPI";
+import { getApiErrorMessage } from "../lib/api-error";
 import { useGoogleToken } from "../lib/useGoogleToken";
 import { LoginPayload } from "../model/types/login";
+import { AccountSafetyAfterLoginDialog } from "./AccountSafetyAfterLoginDialog";
+import {
+  clearPendingPasswordChange,
+  readPendingPasswordChange,
+  writePendingPasswordChange,
+} from "shared/lib/auth/password-change-required";
 import { Loader2, Eye, EyeOff } from "lucide-react";
+
+function pendingFromStorage() {
+  const pending = readPendingPasswordChange();
+  if (!pending || !hasAuthSession()) return null;
+  return pending;
+}
 
 interface SignupProps {
   heading?: string;
@@ -46,6 +61,7 @@ const LoginForm = ({
   const {
     register,
     handleSubmit,
+    reset,
     formState: { errors },
   } = useForm<LoginPayload>();
   const [loading, setLoading] = useState(false);
@@ -54,10 +70,30 @@ const LoginForm = ({
   const [pendingContexts, setPendingContexts] = useState<ProfileContext[] | null>(
     null
   );
+  const [postAuth, setPostAuth] = useState<{
+    email: string;
+    loginUsername: string;
+    loginPassword: string;
+    pendingContexts: ProfileContext[] | null;
+  } | null>(() => {
+    const pending = pendingFromStorage();
+    if (!pending) return null;
+    return {
+      email: pending.email,
+      loginUsername: pending.username,
+      loginPassword: pending.password,
+      pendingContexts: pending.pendingContexts,
+    };
+  });
 
   const { loading: loadingGoogle, authenticate } = useGoogleToken();
 
   useEffect(() => {
+    if (readPendingPasswordChange() && hasAuthSession()) {
+      setRestoring(false);
+      return;
+    }
+
     if (hasAuthSession() && getActiveContext()) {
       window.location.replace(getPostLoginPath());
       return;
@@ -101,21 +137,50 @@ const LoginForm = ({
     setLoading(true);
     try {
       const result = await authByPassword(data);
+      const nextContexts = result.requiresContextSelection
+        ? result.availableContexts.length
+          ? result.availableContexts
+          : [{ type: "employee" as const }, { type: "student" as const }]
+        : null;
+      const pinMatchesPassword =
+        data.username.trim() === data.password.trim();
 
-      if (result.requiresContextSelection) {
-        setPendingContexts(
-          result.availableContexts.length
-            ? result.availableContexts
-            : [{ type: "employee" }, { type: "student" }]
-        );
+      if (pinMatchesPassword) {
+        const draft = {
+          username: data.username,
+          password: data.password,
+          email: "",
+          pendingContexts: nextContexts,
+        };
+        writePendingPasswordChange(draft);
+        try {
+          const me = await getCurrentUser();
+          draft.email = me.email ?? "";
+          writePendingPasswordChange(draft);
+        } catch {
+          draft.email = "";
+        }
+        setPostAuth({
+          email: draft.email,
+          loginUsername: draft.username,
+          loginPassword: draft.password,
+          pendingContexts: draft.pendingContexts,
+        });
+        setLoading(false);
+        return;
+      }
+
+      clearPendingPasswordChange();
+
+      if (nextContexts) {
+        setPendingContexts(nextContexts);
         setLoading(false);
         return;
       }
 
       finishLogin();
     } catch (error: unknown) {
-      const message =
-        error instanceof Error ? error.message : t("Неизвестная ошибка");
+      const message = getApiErrorMessage(error, t("Неизвестная ошибка"));
       toast.error(t("Ошибка авторизации: {{message}}", { message }));
       setLoading(false);
     }
@@ -144,6 +209,30 @@ const LoginForm = ({
 
   return (
     <div className="w-full min-h-dvh grid lg:grid-cols-2">
+      {postAuth && (
+        <AccountSafetyAfterLoginDialog
+          open
+          email={postAuth.email}
+          loginUsername={postAuth.loginUsername}
+          loginPassword={postAuth.loginPassword}
+          onComplete={() => {
+            const contexts = postAuth.pendingContexts;
+            clearPendingPasswordChange();
+            setPostAuth(null);
+            if (contexts) {
+              setPendingContexts(contexts);
+              return;
+            }
+            finishLogin();
+          }}
+          onClose={async () => {
+            await performLogout();
+            reset({ username: "", password: "" });
+            setShowPassword(false);
+            setPostAuth(null);
+          }}
+        />
+      )}
       <div className="hidden lg:flex flex-col  bg-zinc-900 text-white p-10 relative overflow-hidden">
         <div className="absolute inset-0 bg-zinc-900" />
         <div className="relative z-10 flex items-center gap-2">

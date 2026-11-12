@@ -87,6 +87,7 @@ const Add_Quiz = () => {
 
   const [searchParams] = useSearchParams();
   const formParam = searchParams.get("form");
+  const courseId = searchParams.get("courseId");
 
   const { mutate: createTest, isPending } = testQueries.create_test_with_formdata();
   const [bankPickerOpen, setBankPickerOpen] = useState(false);
@@ -249,6 +250,7 @@ const Add_Quiz = () => {
     if (description) testData.description = description;
     if (formData.required) testData.required = true;
     if (formData.showCorrectAnswers) testData.showCorrectAnswers = true;
+    if (courseId) testData.courseId = courseId;
 
     const formDataToSend = new FormData();
     formDataToSend.append("data", JSON.stringify(testData));

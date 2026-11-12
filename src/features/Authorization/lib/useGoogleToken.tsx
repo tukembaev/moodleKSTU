@@ -1,52 +1,78 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { authByGoogle } from "shared/lib/auth";
 import { getPostLoginPath } from "shared/lib/navigation/hidden-ids";
 import i18n from "shared/config/i18n/i18n";
+import { getApiErrorMessage } from "./api-error";
+import {
+  buildGoogleOAuthUrlOrThrow,
+  consumeExpectedGoogleNonce,
+  getGoogleOAuthClientId,
+} from "./google-oauth";
 
-const GOOGLE_NONCE_KEY = "google_oauth_nonce";
-
-function createNonce() {
-  const nonce =
-    crypto.randomUUID?.() ||
-    `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  sessionStorage.setItem(GOOGLE_NONCE_KEY, nonce);
-  return nonce;
-}
-
-function consumeNonce(expected?: string | null) {
-  const stored = sessionStorage.getItem(GOOGLE_NONCE_KEY);
-  sessionStorage.removeItem(GOOGLE_NONCE_KEY);
-  if (!expected) return true;
-  return stored === expected;
-}
+/**
+ * После редиректа Google в URL есть `#id_token=...` — обмениваем на сессию.
+ * Модульные флаги нужны из‑за React Strict Mode (двойной mount): hash очищается один раз,
+ * второй проход всё ещё видит токен в памяти и не дублирует запрос.
+ */
+let googleOAuthTokenFromHash: string | null = null;
+let googleOAuthExchangeStarted = false;
 
 export const useGoogleToken = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const hash = window.location.hash;
-    if (!hash || hash.length < 2) return;
-
-    const params = new URLSearchParams(hash.substring(1));
-    const idToken = params.get("id_token");
-    const accessToken = params.get("access_token");
-    const nonce = params.get("nonce");
-    const token = idToken || accessToken;
-
-    if (!token) return;
-
-    if (!consumeNonce(nonce)) {
-      console.error("Google auth nonce mismatch");
-      window.history.replaceState(null, "", window.location.pathname);
+    const hashParams = new URLSearchParams(window.location.hash.substring(1));
+    const oauthError = hashParams.get("error");
+    if (oauthError) {
+      const desc = hashParams.get("error_description") ?? oauthError;
+      window.history.replaceState(
+        {},
+        document.title,
+        window.location.pathname + window.location.search
+      );
+      toast.error(i18n.t("Вход через Google отменён"), { description: desc });
       return;
     }
 
-    (async () => {
-      setLoading(true);
+    const expectedNonce = consumeExpectedGoogleNonce();
+    const nonceFromHash = hashParams.get("nonce");
+    if (expectedNonce && nonceFromHash && expectedNonce !== nonceFromHash) {
+      window.history.replaceState(
+        {},
+        document.title,
+        window.location.pathname + window.location.search
+      );
+      toast.error(i18n.t("Не удалось подтвердить Google-сессию"), {
+        description: i18n.t("Ошибка nonce. Повторите вход через Google."),
+      });
+      return;
+    }
+
+    const idTokenFromHash = hashParams.get("id_token");
+    const accessTokenFromHash = hashParams.get("access_token");
+    const fromHash = idTokenFromHash ?? accessTokenFromHash;
+    if (fromHash) {
+      googleOAuthTokenFromHash = fromHash;
+      window.history.replaceState(
+        {},
+        document.title,
+        window.location.pathname + window.location.search
+      );
+    }
+
+    const idToken = googleOAuthTokenFromHash;
+    if (!idToken) return;
+
+    if (googleOAuthExchangeStarted) return;
+    googleOAuthExchangeStarted = true;
+
+    void (async () => {
       try {
-        const result = await authByGoogle(token);
-        window.history.replaceState(null, "", window.location.pathname);
+        setLoading(true);
+        const result = await authByGoogle(idToken);
+        googleOAuthTokenFromHash = null;
 
         if (result.requiresContextSelection) {
           window.dispatchEvent(
@@ -57,10 +83,19 @@ export const useGoogleToken = () => {
           return;
         }
 
+        toast.success(i18n.t("Вход через Google выполнен"));
         window.location.href = getPostLoginPath();
       } catch (err) {
-        console.error("Google auth error:", err);
-        setError(i18n.t("Ошибка входа через Google"));
+        googleOAuthExchangeStarted = false;
+        googleOAuthTokenFromHash = null;
+        const message = getApiErrorMessage(
+          err,
+          i18n.t("Проверьте настройки OAuth или войдите по ПИН.")
+        );
+        setError(message);
+        toast.error(i18n.t("Не удалось войти через Google"), {
+          description: message,
+        });
       } finally {
         setLoading(false);
       }
@@ -68,25 +103,25 @@ export const useGoogleToken = () => {
   }, []);
 
   const authenticate = () => {
-    setLoading(true);
-    const clientId =
-      "1082367956142-ntu3usf4p07jpd1enjn7gj308a95qn4v.apps.googleusercontent.com";
-    const redirectUri = window.location.origin + "/";
-    const nonce = createNonce();
-    const scope = ["openid", "email", "profile"];
-    const scopeParam = encodeURIComponent(scope.join(" "));
-
-    const authUrl =
-      `https://accounts.google.com/o/oauth2/v2/auth` +
-      `?client_id=${clientId}` +
-      `&redirect_uri=${encodeURIComponent(redirectUri)}` +
-      `&response_type=id_token%20token` +
-      `&scope=${scopeParam}` +
-      `&nonce=${encodeURIComponent(nonce)}` +
-      `&include_granted_scopes=true` +
-      `&prompt=select_account`;
-
-    window.location.href = authUrl;
+    try {
+      if (!getGoogleOAuthClientId()) {
+        toast.error(i18n.t("Не настроен Google OAuth"), {
+          description: i18n.t(
+            "Задайте VITE_GOOGLE_CLIENT_ID в .env.local и перезапустите dev-сервер."
+          ),
+        });
+        return;
+      }
+      setLoading(true);
+      window.location.href = buildGoogleOAuthUrlOrThrow();
+    } catch (e) {
+      setLoading(false);
+      toast.error(
+        e instanceof Error
+          ? e.message
+          : i18n.t("Не удалось открыть вход через Google")
+      );
+    }
   };
 
   return { loading, error, authenticate };

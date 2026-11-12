@@ -1,5 +1,6 @@
 import axios from "axios";
 import { API_USERS_SERVICE_URL } from "shared/api/config";
+import { clearPendingPasswordChange } from "./password-change-required";
 import {
   clearAuthStorage,
   getCsrfToken,
@@ -36,6 +37,7 @@ async function doLogout(options: LogoutOptions) {
   }
 
   clearAuthStorage();
+  clearPendingPasswordChange();
   notifyAuthChanged();
 
   if (redirect) {

@@ -25,6 +25,34 @@ export const getCurrentUser = async (): Promise<UsersMe> => {
   return response.data;
 };
 
+export type PatchCurrentUserBody = {
+  email?: string;
+  first_name?: string;
+  last_name?: string;
+  middle_name?: string;
+  phone_number?: string;
+};
+
+/** PATCH users/me — тот же контракт, что в unet */
+export const patchCurrentUser = async (
+  body: PatchCurrentUserBody
+): Promise<UsersMe> => {
+  const response = await $api_auth.patch<UsersMe>("users/me", body);
+  return response.data;
+};
+
+export type ChangePasswordBody = {
+  current_password: string;
+  new_password: string;
+};
+
+/** POST users/me/password — тот же контракт, что в unet */
+export const changePassword = async (
+  body: ChangePasswordBody
+): Promise<void> => {
+  await $api_auth.post("users/me/password", body);
+};
+
 export const getUserFiles = async (id: number | null): Promise<UserFilesList[]> => {
   const response = await $api_users.get(`files/${id}/`)
   return response.data

@@ -1,0 +1,5 @@
+/* Точка входа стилей. Порядок важен. */
+@import "tokens.css";
+@import "base.css";
+@import "components.css";
+@import "screens.css";

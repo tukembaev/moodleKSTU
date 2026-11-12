@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Приглашение · Unet LMS</title>
+<link rel="stylesheet" href="css/app.css">
+<script src="js/icons.js"></script>
+<script src="js/app.js"></script>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <a class="iconbtn" href="courses.html" aria-label="Назад"><i data-i="chevron-left"></i></a>
+    <div class="topbar__title">Приглашение на курс</div>
+  </header>
+
+  <main class="content">
+    <div class="chips" data-select data-tabs="invite">
+      <button class="chip is-active" data-tab="join">Вступить</button>
+      <button class="chip" data-tab="member">Уже в курсе</button>
+      <button class="chip" data-tab="archive">Архив</button>
+      <button class="chip" data-tab="bad">Битая ссылка</button>
+    </div>
+
+    <div data-panel="invite:join" class="stack mt-4">
+      <div class="card stack" style="align-items:center;text-align:center">
+        <span class="avatar avatar--xl avatar--a">НБ</span>
+        <div>
+          <p class="overline" style="margin:0">Вас приглашает Нурбеков Б.</p>
+          <h2 style="font-size:var(--fs-xl);font-weight:700;margin-top:4px">Программирование на Python</h2>
+          <p class="sm muted mt-1">Кафедра ПОКС · 48 студентов</p>
+        </div>
+        <p class="sm muted">После вступления курс появится в «Моих курсах». Записаться можно, пока ссылка действует.</p>
+      </div>
+      <button class="btn btn--primary btn--block" data-toast="Заявка на вступление отправлена">Присоединиться</button>
+      <a class="btn btn--ghost btn--block" href="courses.html">К курсам</a>
+    </div>
+
+    <div data-panel="invite:member" hidden class="stack mt-4">
+      <div class="banner banner--success"><i data-i="circle-check"></i><div><b>Вы уже состоите в курсе</b>Вы уже состоите в курсе «Программирование на Python».</div></div>
+      <a class="btn btn--primary btn--block" href="course.html">Перейти к курсу</a>
+    </div>
+
+    <div data-panel="invite:archive" hidden class="fullstate">
+      <span class="empty__icon"><i data-i="archive"></i></span>
+      <h2>Курс в архиве</h2>
+      <p>Курс «Программирование на Python» находится в архиве и больше недоступен.</p>
+      <a class="btn" href="courses.html">К курсам</a>
+    </div>
+
+    <div data-panel="invite:bad" hidden class="fullstate">
+      <span class="empty__icon"><i data-i="link"></i></span>
+      <h2>Недействительная ссылка</h2>
+      <p>Приглашение не найдено или срок его действия истёк. Попросите преподавателя создать новое.</p>
+      <a class="btn" href="courses.html">К курсам</a>
+    </div>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Поиск · Unet LMS</title>
+<link rel="stylesheet" href="css/app.css">
+<script src="js/icons.js"></script>
+<script src="js/app.js"></script>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="inputwrap search grow" style="margin:6px 8px">
+      <i data-i="search"></i>
+      <input class="input" value="python" placeholder="Курс, преподаватель или файл" autofocus>
+    </div>
+  </header>
+
+  <main class="content">
+    <p class="overline">Курсы</p>
+    <div class="list">
+      <a class="row" href="course.html"><span class="row__icon row__icon--info"><i data-i="book-open"></i></span><span class="row__body"><b>Программирование на Python</b><small>Кафедра ПОКС · Нурбеков Б.</small></span></a>
+    </div>
+
+    <p class="overline mt-4">Задания</p>
+    <div class="list">
+      <a class="row" href="theme.html"><span class="task__type task__type--lb">Лб</span><span class="row__body"><b>Лабораторная №3. Циклы</b><small>Python · 10 баллов · до 6 нояб.</small></span></a>
+      <div class="row"><span class="task__type task__type--test">Тест</span><span class="row__body"><b>Проверка знаний: функции</b><small>Python · до 13 нояб. · пройти на компьютере</small></span><span class="badge">ПК</span></div>
+    </div>
+
+    <p class="overline mt-4">Пользователи</p>
+    <div class="list">
+      <a class="row" href="user.html"><span class="avatar avatar--a">НБ</span><span class="row__body"><b>Нурбеков Бакыт</b><small>Старший преподаватель</small></span></a>
+    </div>
+
+    <p class="overline mt-4">Файлы</p>
+    <div class="list">
+      <a class="row" href="theme.html"><span class="file__ext">PDF</span><span class="row__body"><b>Лекция 1. Введение.pdf</b><small>Python · Введение в Python</small></span><i data-i="download" class="faint"></i></a>
+    </div>
+
+    <!-- пустой запрос: «Что можно найти» / нет результатов: empty «Ничего не найдено» -->
+  </main>
+
+  <nav class="tabbar">
+    <a class="tab" href="today.html"><i data-i="calendar-days"></i>Сегодня</a>
+    <a class="tab" href="courses.html"><i data-i="book-open"></i>Курсы</a>
+    <a class="tab" href="notifications.html"><i data-i="bell"></i><span class="tab__badge">3</span>Уведомления</a>
+    <a class="tab" href="menu.html"><i data-i="user"></i>Профиль</a>
+  </nav>
+</div>
+</body>
+</html>

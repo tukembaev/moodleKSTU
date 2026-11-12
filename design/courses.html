@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Мои курсы · Unet LMS</title>
+<link rel="stylesheet" href="css/app.css">
+<script src="js/icons.js"></script>
+<script src="js/app.js"></script>
+</head>
+<body>
+<div class="app">
+
+  <main class="content content--top">
+    <div class="pagehead hstack hstack--between">
+      <h1>Мои курсы</h1>
+      <div class="hstack" style="gap:8px">
+        <a class="iconbtn iconbtn--soft" href="search.html" aria-label="Поиск"><i data-i="search"></i></a>
+        <button class="iconbtn iconbtn--soft only-student" data-sheet="s-join" aria-label="Вступить по QR"><i data-i="scan"></i></button>
+      </div>
+    </div>
+
+    <div class="seg" data-tabs="courses">
+      <button data-tab="active" class="is-active">Активные <span class="faint">4</span></button>
+      <button data-tab="archive">Архив <span class="faint">1</span></button>
+    </div>
+
+    <!-- ================= Активные ================= -->
+    <div class="stack mt-3" data-panel="courses:active">
+
+      <!-- Карточка курса · СТУДЕНТ -->
+      <a class="coursecard only-student" href="course.html" style="--cc:var(--c1)">
+        <div class="hstack">
+          <div class="grow">
+            <h3 class="coursecard__title">Программирование на Python</h3>
+            <p class="coursecard__org">Кафедра ПОКС</p>
+          </div>
+          <div class="ring" style="--p:62"><span>62%</span></div>
+        </div>
+        <div class="coursecard__metrics">
+          <div class="metric"><b>7 / 12</b><span>Работы</span></div>
+          <div class="metric"><b>1 / 2</b><span>Тесты</span></div>
+          <div class="metric"><b>46 / 100</b><span>Баллы</span></div>
+        </div>
+        <div class="coursecard__foot"><span class="avatar avatar--sm avatar--a">НБ</span><span class="grow truncate">Нурбеков Б. · Преподаватель</span><span class="badge badge--danger">1 просрочено</span></div>
+      </a>
+
+      <a class="coursecard only-student" href="course.html" style="--cc:var(--c2)">
+        <div class="hstack">
+          <div class="grow">
+            <h3 class="coursecard__title">Базы данных</h3>
+            <p class="coursecard__org">Кафедра ИСТ</p>
+          </div>
+          <div class="ring" style="--p:35"><span>35%</span></div>
+        </div>
+        <div class="coursecard__metrics">
+          <div class="metric"><b>3 / 10</b><span>Работы</span></div>
+          <div class="metric"><b>0 / 1</b><span>Тесты</span></div>
+          <div class="metric"><b>21 / 100</b><span>Баллы</span></div>
+        </div>
+        <div class="coursecard__foot"><span class="avatar avatar--sm avatar--b">АК</span><span class="grow truncate">Асанов К. · Доцент</span></div>
+      </a>
+
+      <a class="coursecard only-student" href="course.html" style="--cc:var(--c4)">
+        <div class="hstack">
+          <div class="grow">
+            <h3 class="coursecard__title">Математика 4</h3>
+            <p class="coursecard__org">Кафедра высшей математики</p>
+          </div>
+          <span class="badge badge--success"><i data-i="check" class="i-xs"></i>Сдано на 87</span>
+        </div>
+        <div class="coursecard__foot"><span class="avatar avatar--sm avatar--d">ЖО</span><span class="grow truncate">Жусупова О. · Профессор</span></div>
+      </a>
+
+      <a class="coursecard only-teacher" href="course.html" style="--cc:var(--c1)">
+        <div class="hstack">
+          <div class="grow">
+            <h3 class="coursecard__title">Программирование на Python</h3>
+            <p class="coursecard__org">Кафедра ПОКС</p>
+          </div>
+        </div>
+        <div class="coursecard__metrics">
+          <div class="metric"><b>48</b><span>Студенты</span></div>
+          <div class="metric"><b>112 / 140</b><span>Проверено</span></div>
+          <div class="metric"><b>71</b><span>Средний балл</span></div>
+        </div>
+        <div class="coursecard__foot"><span class="badge badge--warn"><i data-i="clock" class="i-xs"></i>28 на проверку</span></div>
+      </a>
+
+      <a class="coursecard only-teacher" href="course.html" style="--cc:var(--c2)">
+        <div class="hstack">
+          <div class="grow">
+            <h3 class="coursecard__title">Базы данных</h3>
+            <p class="coursecard__org">Кафедра ПОКС</p>
+          </div>
+        </div>
+        <div class="coursecard__metrics">
+          <div class="metric"><b>0</b><span>Студенты</span></div>
+          <div class="metric"><b>0 / 0</b><span>Проверено</span></div>
+          <div class="metric"><b>—</b><span>Средний балл</span></div>
+        </div>
+        <div class="coursecard__foot"><span class="muted">Студентов пока нет — покажите QR на странице курса</span></div>
+      </a>
+    </div>
+
+    <!-- ================= Архив ================= -->
+    <div class="stack mt-3" data-panel="courses:archive" hidden>
+      <div class="coursecard" style="--cc:var(--text-3)">
+        <div class="hstack">
+          <div class="grow">
+            <h3 class="coursecard__title">Информатика (2025)</h3>
+            <p class="coursecard__org">Кафедра ПОКС</p>
+          </div>
+          <span class="badge"><i data-i="archive" class="i-xs"></i>Архив</span>
+        </div>
+        <div class="coursecard__foot">
+          <span class="grow only-student">Курс скрыт и больше недоступен</span>
+          <span class="grow only-teacher">Архив только для просмотра. Вернуть курс можно на компьютере</span>
+        </div>
+      </div>
+      <!-- пусто: <div class="empty"><b>Нет курсов в архиве</b></div> -->
+    </div>
+  </main>
+
+  <nav class="tabbar">
+    <a class="tab" href="today.html"><i data-i="calendar-days"></i>Сегодня</a>
+    <a class="tab is-active" href="courses.html"><i data-i="book-open"></i>Курсы</a>
+    <a class="tab" href="notifications.html"><i data-i="bell"></i><span class="tab__badge">3</span>Уведомления</a>
+    <a class="tab" href="menu.html"><i data-i="user"></i>Профиль</a>
+  </nav>
+
+  <!-- ===== Шторка: вступить в курс (студент) ===== -->
+  <div class="sheet" id="s-join">
+    <div class="sheet__panel">
+      <div class="sheet__head"><h3>Вступить в курс</h3><button class="iconbtn" data-close><i data-i="x"></i></button></div>
+      <div class="sheet__body stack">
+        <div class="scanner"></div>
+        <p class="center muted sm">Наведите камеру на QR-код преподавателя</p>
+        <div class="divider">или</div>
+        <div class="field">
+          <label>Ссылка-приглашение</label>
+          <input class="input" placeholder="https://…/course/…/invite">
+        </div>
+      </div>
+      <div class="sheet__foot"><a class="btn btn--primary" href="invite.html">Продолжить</a></div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

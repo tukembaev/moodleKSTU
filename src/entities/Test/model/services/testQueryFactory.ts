@@ -4,6 +4,7 @@ import {
   useCreateTest,
   useCreateTestWithFormData,
   useAttachTestToCourse,
+  useAttachTestsToCourse,
   useUpdateTest,
   useUpdateTestWithFormData,
   useSetTestAvailability,
@@ -12,9 +13,14 @@ import {
   useAllowTestRetake,
   useCancelTestRetake,
 } from "features/Test/model/services/test_queries";
-import { getAllTest, getTestQuestions, getTestResults } from "./testAPI";
+import { getAllTest, getTestCourses, getTestQuestions, getTestResults } from "./testAPI";
 
 export const testQueries = {
+  testCourses: () =>
+    queryOptions({
+      queryKey: ["test", "courses"],
+      queryFn: getTestCourses,
+    }),
   allTest: (courseId?: string) =>
     queryOptions({
       queryKey: ["test", courseId ? { courseId } : "bank"],
@@ -35,6 +41,7 @@ export const testQueries = {
   create_test: () => useCreateTest(),
   create_test_with_formdata: () => useCreateTestWithFormData(),
   attach_test_to_course: () => useAttachTestToCourse(),
+  attach_tests_to_course: () => useAttachTestsToCourse(),
   update_test: () => useUpdateTest(),
   update_test_with_formdata: () => useUpdateTestWithFormData(),
   set_availability: () => useSetTestAvailability(),

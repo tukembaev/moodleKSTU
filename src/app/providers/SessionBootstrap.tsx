@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { hasPendingPasswordChange } from "shared/lib/auth/password-change-required";
 import {
   getActiveContext,
   hasAuthSession,
@@ -27,6 +28,9 @@ function stashInviteFromCurrentUrl() {
  */
 export function SessionBootstrap({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(() => {
+    if (typeof window !== "undefined" && hasPendingPasswordChange()) {
+      return false;
+    }
     if (typeof window !== "undefined" && window.location.pathname === "/") {
       return false;
     }
@@ -40,6 +44,11 @@ export function SessionBootstrap({ children }: { children: ReactNode }) {
     const run = async () => {
       if (hasGoogleOAuthHash()) {
         if (!cancelled) setReady(true);
+        return;
+      }
+
+      if (hasPendingPasswordChange() && window.location.pathname !== "/") {
+        window.location.replace("/");
         return;
       }
 
@@ -63,7 +72,8 @@ export function SessionBootstrap({ children }: { children: ReactNode }) {
       if (
         window.location.pathname === "/" &&
         hasAuthSession() &&
-        getActiveContext()
+        getActiveContext() &&
+        !hasPendingPasswordChange()
       ) {
         window.location.replace(getPostLoginPath());
         return;
