@@ -42,7 +42,7 @@ const WorkloadPage = () => {
     <div className="flex flex-col gap-5">
       <div>
         <h2 className="hidden text-4xl font-semibold tracking-tight md:block sm:text-5xl">
-          {t("Нагрузка")}
+          {t("Заполняемость")}
         </h2>
         <p className="text-sm text-muted-foreground md:mt-1.5 md:text-lg">
           {t("Кафедры, преподаватели и загрузка материалов на курсах")}

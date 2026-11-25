@@ -121,7 +121,7 @@ export function MobileProfileSheet({
             </div>
             <MenuRow
               icon={BriefcaseBusiness}
-              label={t("Нагрузка")}
+              label={t("Заполняемость")}
               onClick={() => go(RoutePath[AppRoutes.WORKLOAD])}
             />
             <MenuRow

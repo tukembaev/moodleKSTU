@@ -1,5 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
+import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import { getDateLocale } from "shared/config/i18n/dateLocale";
+import {
+  fromDatetimeLocalValue,
+  testWindowIsValid,
+  TestWindowFields,
+  toDatetimeLocalValue,
+} from "features/Test/ui/TestWindowFields";
 import { courseQueries } from "entities/Course/model/services/courseQueryFactory";
 import { PickQuestionsDialog } from "entities/QuestionBank";
 import { testQueries } from "entities/Test/model/services/testQueryFactory";
@@ -51,6 +59,8 @@ interface QuizFormData {
   minPoints: number;
   questionsPerAttempt: number;
   showCorrectAnswers: boolean;
+  opensAt: string;
+  closesAt: string;
   questions: QuestionForm[];
 }
 
@@ -62,6 +72,8 @@ const toFormQuestion = (question: QuestionDraft): QuestionForm => ({
   questionImage: question.questionImage ?? null,
   questionImagePreview: question.questionImagePreview,
   options: question.options.map((option) => ({
+    id: option.id,
+    selectKey: option.selectKey,
     text: option.text,
     image: option.image ?? null,
     imagePreview: option.imagePreview,
@@ -80,13 +92,16 @@ const mapDetailsToForm = (data: TestDetails): QuizFormData => withAttemptSize({
   maxPoints: data.maxPoints,
   minPoints: getTestMinPoints(data),
   showCorrectAnswers: data.showCorrectAnswers,
+  opensAt: toDatetimeLocalValue(data.opensAt),
+  closesAt: toDatetimeLocalValue(data.closesAt),
   questionsPerAttempt: data.questionsPerAttempt ?? 0,
   questions: (() => {
     const mapped = data.questions.filter(isFilledTestQuestion).map((question) => {
       const type = resolveQuestionType(question);
       const correctTexts = question.options
         .filter((option) => option.is_correct)
-        .map((option) => option.text);
+        .map((option) => (option.text.trim() ? option.text : option.id))
+        .filter(Boolean);
       let correctAnswer: QuestionDraft["correctAnswer"] = question.correctAnswer ?? "";
       if (type === "true_false") {
         if (typeof question.correctAnswer === "boolean") {
@@ -154,7 +169,8 @@ export const TestEditorPanel: FC<TestEditorPanelProps> = ({
   courseId,
   onDeleted,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const dateLocale = getDateLocale(i18n.language);
   const [panelTab, setPanelTab] = useState<"edit" | "results">("edit");
   const { data: courseTests } = useQuery(courseQueries.courseTests(courseId ?? null));
   const {
@@ -170,7 +186,16 @@ export const TestEditorPanel: FC<TestEditorPanelProps> = ({
     testQueries.update_test_with_formdata();
   const { mutate: deleteTest, isPending: isDeleting } = testQueries.delete_test();
 
-  const isOpen = courseTests?.find((test) => test.id === testId)?.is_open ?? false;
+  const courseAttachment = courseTests?.find((test) => test.id === testId);
+  const isOpen = courseAttachment?.is_open ?? false;
+  const windowLabel = (value?: string | null) => {
+    if (!value) return null;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+    return format(date, "d MMM yyyy, HH:mm", { locale: dateLocale });
+  };
+  const opensLabel = windowLabel(courseAttachment?.opens_at);
+  const closesLabel = windowLabel(courseAttachment?.closes_at);
   const canEdit = isOwnerEditorPayload(testDetails);
   const isSaving = isUpdatingJson || isUpdatingForm;
   const isCourseContext = Boolean(courseId);
@@ -196,6 +221,8 @@ export const TestEditorPanel: FC<TestEditorPanelProps> = ({
       minPoints: 0,
       questionsPerAttempt: 1,
       showCorrectAnswers: false,
+      opensAt: "",
+      closesAt: "",
       questions: [emptyQuestion()],
     },
   });
@@ -274,6 +301,14 @@ export const TestEditorPanel: FC<TestEditorPanelProps> = ({
     }
   }, [testDetails, canEdit, reset]);
 
+  const savedOpensAt = courseAttachment?.opens_at ?? testDetails?.opensAt;
+  const savedClosesAt = courseAttachment?.closes_at ?? testDetails?.closesAt;
+  useEffect(() => {
+    if (!testDetails || !canEdit) return;
+    setValue("opensAt", toDatetimeLocalValue(savedOpensAt));
+    setValue("closesAt", toDatetimeLocalValue(savedClosesAt));
+  }, [testDetails, canEdit, savedOpensAt, savedClosesAt, setValue]);
+
   const handleDelete = () => {
     deleteTest(testId, {
       onSuccess: () => onDeleted?.(),
@@ -321,7 +356,12 @@ export const TestEditorPanel: FC<TestEditorPanelProps> = ({
       }
     }
 
-    const payload = {
+    if (!testWindowIsValid(formData.opensAt, formData.closesAt)) {
+      toastRequiredField(t("Время закрытия должно быть позже времени открытия"));
+      return;
+    }
+
+    const payload: Record<string, unknown> = {
       title: formData.title,
       description: formData.description || "",
       opening_date: formData.opening_date.toISOString(),
@@ -332,7 +372,12 @@ export const TestEditorPanel: FC<TestEditorPanelProps> = ({
       questionsPerAttempt: Number(formData.questionsPerAttempt),
       showCorrectAnswers: formData.showCorrectAnswers || false,
       questions: filledQuestions.map((question) => toApiQuestionPayload(question)),
+      opensAt: fromDatetimeLocalValue(formData.opensAt),
+      closesAt: fromDatetimeLocalValue(formData.closesAt),
     };
+    if (courseId) {
+      payload.courseId = courseId;
+    }
 
     const hasNewFiles = filledQuestions.some(
       (question) =>
@@ -417,6 +462,8 @@ export const TestEditorPanel: FC<TestEditorPanelProps> = ({
               {isOpen
                 ? t("Студенты видят тест и могут его сдавать")
                 : t("Студенты не видят этот тест и не могут сдавать")}
+              {(opensLabel || closesLabel) &&
+                ` · ${opensLabel || "…"} — ${closesLabel || "…"}`}
             </p>
           )}
         </div>
@@ -640,6 +687,14 @@ export const TestEditorPanel: FC<TestEditorPanelProps> = ({
                     {t("Обязательный тест")}
                   </Label>
                 </div>
+                <TestWindowFields
+                  opensAt={watch("opensAt") || ""}
+                  closesAt={watch("closesAt") || ""}
+                  onChange={({ opensAt, closesAt }) => {
+                    setValue("opensAt", opensAt, { shouldDirty: true });
+                    setValue("closesAt", closesAt, { shouldDirty: true });
+                  }}
+                />
               </div>
 
               <Separator />

@@ -156,14 +156,16 @@ const QuizResultsPage = () => {
           {completionDate && (
             <Card>
               <CardHeader className="p-4 sm:p-6">
-                <CardTitle className="text-base sm:text-lg">{t("Дата прохождения")}</CardTitle>
+                <CardTitle className="text-base sm:text-lg flex items-center gap-2">
+                  <LuClock className="h-4 w-4" />
+                  {t("Время сдачи")}
+                </CardTitle>
               </CardHeader>
               <CardContent className="p-4 sm:p-6 pt-0">
-                <p className="text-base sm:text-lg">
-                  {format(completionDate, "PPP", { locale: getDateLocale(i18n.language) })}
-                </p>
-                <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-                  {format(completionDate, "HH:mm", { locale: getDateLocale(i18n.language) })}
+                <p className="text-base sm:text-lg font-semibold">
+                  {format(completionDate, "d MMMM yyyy, HH:mm", {
+                    locale: getDateLocale(i18n.language),
+                  })}
                 </p>
               </CardContent>
             </Card>

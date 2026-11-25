@@ -1,5 +1,7 @@
 import axios from "axios";
 import {
+  choiceCorrectAnswerForApi,
+  isChoiceOptionCorrect,
   resolveQuestionType,
   serializeCorrectAnswer,
   type QuestionCorrectAnswer,
@@ -138,15 +140,21 @@ function questionFormData(draft: QuestionDraft): FormData {
   formData.append("questionType", questionType);
   formData.append("multipleAnswers", questionType === "multiple_choice" ? "true" : "false");
   if (questionType !== "essay") {
-    formData.append("correctAnswer", serializeCorrectAnswer(draft.correctAnswer));
+    const answer =
+      questionType === "single_choice" || questionType === "multiple_choice"
+        ? choiceCorrectAnswerForApi(draft)
+        : draft.correctAnswer;
+    formData.append("correctAnswer", serializeCorrectAnswer(answer));
   }
   if (questionType === "single_choice" || questionType === "multiple_choice") {
     formData.append(
       "options",
       JSON.stringify(
-        draft.options.map((option) =>
-          option.id ? { id: option.id, text: option.text } : { text: option.text }
-        )
+        draft.options.map((option, index) => ({
+          ...(option.id ? { id: option.id } : {}),
+          text: option.text,
+          is_correct: isChoiceOptionCorrect(option, index, draft.correctAnswer),
+        }))
       )
     );
   }

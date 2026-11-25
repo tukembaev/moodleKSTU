@@ -32,6 +32,11 @@ import { FieldLabel } from "shared/components/FieldLabel";
 import { onFormInvalid, requiredField, toastRequiredField } from "shared/lib/onFormInvalid";
 import { Separator } from "shared/shadcn/ui/separator";
 import { Textarea } from "shared/shadcn/ui/textarea";
+import {
+  fromDatetimeLocalValue,
+  testWindowIsValid,
+  TestWindowFields,
+} from "features/Test/ui/TestWindowFields";
 import QuizQuestionCard from "./quiz-question-card";
 
 type QuestionForm = QuestionDraft;
@@ -42,6 +47,8 @@ const toFormQuestion = (question: QuestionDraft): QuestionForm => ({
   questionImage: question.questionImage ?? null,
   questionImagePreview: question.questionImagePreview,
   options: question.options.map((option) => ({
+    id: option.id,
+    selectKey: option.selectKey,
     text: option.text,
     image: option.image ?? null,
     imagePreview: option.imagePreview,
@@ -63,6 +70,8 @@ interface QuizFormData {
   questionsPerAttempt: number;
   showCorrectAnswers?: boolean;
   theme_id?: string;
+  opensAt: string;
+  closesAt: string;
   questions: QuestionForm[];
 }
 
@@ -81,6 +90,8 @@ const Add_Quiz = () => {
       maxPoints: 100,
       minPoints: 0,
       showCorrectAnswers: false,
+      opensAt: "",
+      closesAt: "",
       questions: [emptyQuestionDraft()],
     },
   });
@@ -250,7 +261,15 @@ const Add_Quiz = () => {
     if (description) testData.description = description;
     if (formData.required) testData.required = true;
     if (formData.showCorrectAnswers) testData.showCorrectAnswers = true;
-    if (courseId) testData.courseId = courseId;
+    if (!testWindowIsValid(formData.opensAt, formData.closesAt)) {
+      toastRequiredField(t("Время закрытия должно быть позже времени открытия"));
+      return;
+    }
+    testData.opensAt = fromDatetimeLocalValue(formData.opensAt);
+    testData.closesAt = fromDatetimeLocalValue(formData.closesAt);
+    if (courseId) {
+      testData.courseId = courseId;
+    }
 
     const formDataToSend = new FormData();
     formDataToSend.append("data", JSON.stringify(testData));
@@ -410,6 +429,15 @@ const Add_Quiz = () => {
                 )}
               </div>
             </div>
+
+            <TestWindowFields
+              opensAt={watch("opensAt") || ""}
+              closesAt={watch("closesAt") || ""}
+              onChange={({ opensAt, closesAt }) => {
+                setValue("opensAt", opensAt, { shouldDirty: true });
+                setValue("closesAt", closesAt, { shouldDirty: true });
+              }}
+            />
 
             {!formParam?.includes("choose-test") && (
               <div className="flex flex-col gap-1.5">

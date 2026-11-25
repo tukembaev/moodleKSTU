@@ -9,8 +9,10 @@ import {
 import { TestResultActions } from "./TestResultActions";
 import { courseQueries } from "entities/Course/model/services/courseQueryFactory";
 import { TeacherGradeComment } from "entities/Course/lib/teacherComment";
+import { format } from "date-fns";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { getDateLocale } from "shared/config/i18n/dateLocale";
 import { LuCheckCheck, LuChevronDown, LuUser, LuX } from "react-icons/lu";
 import { useNavigate } from "react-router-dom";
 import {
@@ -164,7 +166,8 @@ const TestTable = ({
   questions?: TestQuestion[];
   minPoints?: number;
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const dateLocale = getDateLocale(i18n.language);
   const navigate = useNavigate();
   const [onlyPending, setOnlyPending] = useState(false);
   const [openRows, setOpenRows] = useState<Set<string>>(new Set());
@@ -235,6 +238,11 @@ const TestTable = ({
             });
             const studentId = getTestStudentId(student);
             const answers = student.answers || [];
+            const submittedAt = student.submittedAt ? new Date(student.submittedAt) : null;
+            const submittedLabel =
+              submittedAt && !Number.isNaN(submittedAt.getTime())
+                ? format(submittedAt, "d MMM yyyy, HH:mm", { locale: dateLocale })
+                : null;
             const rowKey = `${student.result_id || studentId}-${index}`;
             const answersOpen = openRows.has(rowKey);
 
@@ -302,6 +310,11 @@ const TestTable = ({
                         </span>
                       ) : (
                         <span className="text-sm text-muted-foreground">—</span>
+                      )}
+                      {submittedLabel && (
+                        <span className="text-xs text-muted-foreground">
+                          {t("Сдано {{date}}", { date: submittedLabel })}
+                        </span>
                       )}
                     </div>
                     <TeacherGradeComment comment={student.comment} compact className="mt-1" />

@@ -77,7 +77,7 @@ export const routeConfig: Record<AppRoutes, AppRoutesProps> = {
   [AppRoutes.WORKLOAD]: {
     path: RoutePath[AppRoutes.WORKLOAD],
     element: <WorkloadPage />,
-    breadcrumbName: "Нагрузка",
+    breadcrumbName: "Заполняемость",
   },
   [AppRoutes.ANTIPLAGIAT]: {
     path: RoutePath[AppRoutes.ANTIPLAGIAT],

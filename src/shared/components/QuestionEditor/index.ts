@@ -1,8 +1,10 @@
 export { default as QuestionEditorCard } from "./QuestionEditorCard";
 export {
   applyQuestionType,
+  choiceCorrectAnswerForApi,
   emptyOptionDraft,
   emptyQuestionDraft,
+  isChoiceOptionCorrect,
   isChoiceQuestionType,
   isQuestionDraftStarted,
   isQuestionType,

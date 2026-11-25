@@ -28,6 +28,9 @@ export interface Test {
   needsReview?: boolean | null;
   retakeAllowed?: boolean;
   is_open: boolean | null;
+  opens_at?: string | null;
+  closes_at?: string | null;
+  submittedAt?: string | null;
 }
 
 export interface TestAttemptAnswer {
@@ -58,6 +61,7 @@ export interface TestResult {
   needsReview?: boolean | null;
   retakeAllowed?: boolean;
   avatar: string;
+  submittedAt?: string | null;
   answers?: TestAttemptAnswer[];
 }
 
@@ -96,6 +100,8 @@ export interface TestDetails {
   attemptQuestionIds?: string[];
   required: boolean;
   opening_date: string;
+  opensAt?: string | null;
+  closesAt?: string | null;
   courseIds: string[];
   questions: TestQuestion[];
 }

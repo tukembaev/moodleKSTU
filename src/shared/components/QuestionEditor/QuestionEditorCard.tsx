@@ -28,8 +28,11 @@ import { cn } from "shared/lib/utils";
 import {
   applyQuestionType,
   emptyOptionDraft,
+  isChoiceOptionCorrect,
+  optionSelectKey,
   QUESTION_TYPE_LABELS,
   QUESTION_TYPES,
+  replaceChoiceKey,
   resolveQuestionType,
   type QuestionDraft,
   type QuestionType,
@@ -112,25 +115,26 @@ const QuestionEditorCard = ({
     update({ ...value, options: updatedOptions });
   };
 
-  const toggleCorrect = (answer: string) => {
-    if (!answer.trim()) return;
+  const toggleCorrect = (oIndex: number) => {
+    const key = optionSelectKey(options[oIndex], oIndex);
     if (isMultipleMode) {
-      const updatedAnswers = correctAnswers.includes(answer)
-        ? correctAnswers.filter((item) => item !== answer)
-        : [...correctAnswers, answer];
+      const updatedAnswers = correctAnswers.includes(key)
+        ? correctAnswers.filter((item) => item !== key)
+        : [...correctAnswers, key];
       update({ ...value, correctAnswer: updatedAnswers });
       return;
     }
-    update({ ...value, correctAnswer: correctAnswers.includes(answer) ? "" : answer });
+    update({ ...value, correctAnswer: correctAnswers.includes(key) ? "" : key });
   };
 
   const removeOption = (oIndex: number) => {
     const option = options[oIndex];
+    const key = optionSelectKey(option, oIndex);
     const updated = options.filter((_, i) => i !== oIndex);
     let nextCorrect: QuestionDraft["correctAnswer"] = value.correctAnswer;
     if (isMultipleMode) {
-      nextCorrect = correctAnswers.filter((ans) => ans !== option.text);
-    } else if (value.correctAnswer === option.text) {
+      nextCorrect = correctAnswers.filter((ans) => ans !== key);
+    } else if (value.correctAnswer === key) {
       nextCorrect = "";
     }
     update({ ...value, options: updated, correctAnswer: nextCorrect });
@@ -336,20 +340,18 @@ const QuestionEditorCard = ({
       {(questionType === "single_choice" || questionType === "multiple_choice") && (
         <div className="grid min-w-0 gap-2 sm:grid-cols-2">
           {options.map((option, oIndex) => {
-            const filled = option.text.trim() !== "";
-            const isChecked = filled && correctAnswers.includes(option.text);
+            const isChecked = isChoiceOptionCorrect(option, oIndex, value.correctAnswer);
             return (
               <div
-                key={option.id || oIndex}
+                key={option.selectKey || option.id || oIndex}
                 role={isMultipleMode ? "checkbox" : "radio"}
                 aria-checked={isChecked}
                 data-checked={isChecked}
-                onClick={() => toggleCorrect(option.text)}
+                onClick={() => toggleCorrect(oIndex)}
                 className={cn(
                   "group relative flex min-h-11 cursor-pointer items-start gap-2.5 rounded-xl border border-input bg-transparent px-3 py-2.5 text-start text-sm outline-none select-none transition-colors",
                   "hover:bg-muted/50",
-                  "data-[checked=true]:border-primary/40 data-[checked=true]:bg-primary/[0.04]",
-                  !filled && "cursor-default"
+                  "data-[checked=true]:border-primary/40 data-[checked=true]:bg-primary/[0.04]"
                 )}
               >
                 <span
@@ -375,19 +377,26 @@ const QuestionEditorCard = ({
                     <Input
                       value={option.text}
                       onChange={(e) => {
+                        const prev = options[oIndex];
+                        const nextOption = { ...prev, text: e.target.value };
                         const updatedOptions = [...options];
-                        updatedOptions[oIndex] = {
-                          ...updatedOptions[oIndex],
-                          text: e.target.value,
-                        };
-                        update({ ...value, options: updatedOptions });
+                        updatedOptions[oIndex] = nextOption;
+                        update({
+                          ...value,
+                          options: updatedOptions,
+                          correctAnswer: replaceChoiceKey(
+                            value.correctAnswer,
+                            optionSelectKey(prev, oIndex),
+                            optionSelectKey(nextOption, oIndex)
+                          ),
+                        });
                       }}
                       placeholder={t("Вариант {{index}}", { index: oIndex + 1 })}
                       aria-label={t("Вариант {{option}} вопроса {{question}}", {
                         option: oIndex + 1,
                         question: index + 1,
                       })}
-                      className="h-8 border-transparent bg-transparent px-1.5 shadow-none hover:border-input focus-visible:border-ring focus-visible:bg-background"
+                      className="h-8 border border-input bg-background px-1.5 shadow-none focus-visible:border-ring"
                     />
                     {options.length > 2 && (
                       <Button

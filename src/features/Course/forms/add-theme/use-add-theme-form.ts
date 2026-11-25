@@ -1,5 +1,5 @@
 import { useForm } from "react-hook-form";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { CreateThemePayload } from "../../model/types/course_payload";
@@ -11,17 +11,20 @@ import {
   isAntiplagiatThemeType,
   isAutoFilledThemeType,
   isGradableThemeType,
+  isPrefilledThemeType,
   isTestThemeType,
   resolveThemeTypeLabel,
   TYPE_LABELS,
   getDefaultThemeDescription,
+  getNumberedThemeTitleKey,
 } from "./add-theme-constants";
 import { requiredField } from "shared/lib/onFormInvalid";
 
 export const useAddThemeForm = () => {
   const { t } = useTranslation();
   const [selectedType, setSelectedType] = useState<string>("");
-  const [isCustomDescription, setIsCustomDescription] = useState(false);
+  const titleTouched = useRef(false);
+  const descriptionTouched = useRef(false);
   const formCourseId = useFormParam("id");
   const storedCourseId = useCourseId();
   const courseId = formCourseId || storedCourseId;
@@ -35,6 +38,7 @@ export const useAddThemeForm = () => {
     control,
     unregister,
     clearErrors,
+    getValues,
   } = useForm<CreateThemePayload>({
     defaultValues: {
       course: courseId || "",
@@ -57,24 +61,72 @@ export const useAddThemeForm = () => {
     return allTests;
   }, [allTests]);
 
-  const applyAntiplagFields = () => {
-    setValue("title", "Антиплагиат", { shouldValidate: true, shouldDirty: true });
-    setIsCustomDescription(false);
-    setValue("description", getDefaultThemeDescription(TYPE_LABELS.antiplag), { shouldDirty: true });
-    setValue("grading_mode", undefined);
-    setValue("opening_date", null, { shouldDirty: true });
-    setValue("deadline", null, { shouldDirty: true });
-    setValue("locked", false, { shouldDirty: true });
-    setValue("max_points", undefined);
-    setValue("week", 1);
+  const countThemesOfType = (typeLabel: string) => {
+    const canonical = resolveThemeTypeLabel(typeLabel);
+    return (courseDetails?.detail ?? []).filter(
+      (theme) => resolveThemeTypeLabel(theme.type_less) === canonical
+    ).length;
   };
 
-  const applyTemplateDescription = (typeLabel: string) => {
-    setIsCustomDescription(false);
-    setValue("description", getDefaultThemeDescription(typeLabel), {
-      shouldDirty: true,
-    });
-    setValue("grading_mode", undefined);
+  const titleFor = (typeLabel: string) => {
+    const key = getNumberedThemeTitleKey(typeLabel);
+    if (!key) return "";
+    return t(key, { n: countThemesOfType(typeLabel) + 1 });
+  };
+
+  const descriptionFor = (typeLabel: string) => t(getDefaultThemeDescription(typeLabel));
+
+  const applyNumberedTemplates = (typeLabel: string) => {
+    if (!isPrefilledThemeType(typeLabel)) return;
+    if (!titleTouched.current) {
+      const nextTitle = titleFor(typeLabel);
+      if (getValues("title") !== nextTitle) {
+        setValue("title", nextTitle, { shouldDirty: false, shouldValidate: false });
+      }
+    }
+    if (!descriptionTouched.current) {
+      const nextDescription = descriptionFor(typeLabel);
+      if (getValues("description") !== nextDescription) {
+        setValue("description", nextDescription, {
+          shouldDirty: false,
+          shouldValidate: false,
+        });
+      }
+    }
+  };
+
+  const applyTypeDefaults = (value: string, wasGradable: boolean) => {
+    if (isAntiplagiatThemeType(value)) {
+      applyNumberedTemplates(value);
+      setValue("grading_mode", undefined);
+      setValue("opening_date", null, { shouldDirty: true });
+      setValue("deadline", null, { shouldDirty: true });
+      setValue("locked", false, { shouldDirty: true });
+      setValue("max_points", undefined);
+      setValue("week", 1);
+      return;
+    }
+
+    if (isAutoFilledThemeType(value)) {
+      applyAutoFields(value);
+      return;
+    }
+
+    if (isPrefilledThemeType(value)) {
+      applyNumberedTemplates(value);
+      if (!isGradableThemeType(value)) {
+        setValue("locked", false);
+        setValue("max_points", 0);
+        setValue("week", 1);
+        setValue("grading_mode", "none");
+      } else {
+        setValue("grading_mode", undefined);
+        setValue("max_points", undefined);
+        if (!wasGradable) {
+          setValue("week", undefined);
+        }
+      }
+    }
   };
 
   const applyAutoFields = (typeLabel: string) => {
@@ -107,57 +159,61 @@ export const useAddThemeForm = () => {
   useEffect(() => {
     if (!typeParam || typeParam === "type_less") return;
     const nextType = resolveThemeTypeLabel(typeParam);
+    titleTouched.current = false;
+    descriptionTouched.current = false;
     setSelectedType(nextType);
     setValue("type_less", nextType, { shouldValidate: true });
-    if (isAntiplagiatThemeType(nextType)) {
-      applyAntiplagFields();
-    } else if (isAutoFilledThemeType(nextType)) {
-      applyAutoFields(nextType);
-    } else if (!isGradableThemeType(nextType)) {
-      setValue("locked", false);
-      setValue("max_points", 0);
-      setValue("week", 1);
-      setValue("grading_mode", "none");
-    } else {
-      applyTemplateDescription(nextType);
+    applyTypeDefaults(nextType, false);
+    // Defaults are applied once for the type passed in the URL.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [typeParam]);
+
+  useEffect(() => {
+    if (!selectedType || !courseDetails) return;
+    if (isAutoFilledThemeType(selectedType)) {
+      applyAutoFields(selectedType);
+      return;
     }
-  }, [typeParam, setValue, courseDetails]);
+    applyNumberedTemplates(selectedType);
+    // Refresh the generated number after the course themes load.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [courseDetails, selectedType]);
 
   const handleTypeChange = (value: string) => {
     const wasGradable = isGradableThemeType(selectedType);
+    titleTouched.current = false;
+    descriptionTouched.current = false;
     setSelectedType(value);
     setValue("type_less", value, { shouldValidate: true });
     clearErrors();
+    applyTypeDefaults(value, wasGradable);
+  };
 
-    if (isAntiplagiatThemeType(value)) {
-      applyAntiplagFields();
-    } else if (isAutoFilledThemeType(value)) {
-      applyAutoFields(value);
-    } else if (!isGradableThemeType(value)) {
-      setIsCustomDescription(false);
-      setValue("locked", false);
-      setValue("max_points", 0);
-      setValue("week", 1);
-      setValue("grading_mode", "none");
-    } else {
-      applyTemplateDescription(value);
-      setValue("max_points", undefined);
-      if (!wasGradable) {
-        setValue("week", undefined);
-      }
+  const onTitleEdited = (value: string) => {
+    if (!isPrefilledThemeType(selectedType)) return;
+    titleTouched.current = value.trim() !== titleFor(selectedType);
+  };
+
+  const onDescriptionEdited = (value: string) => {
+    if (!isPrefilledThemeType(selectedType)) return;
+    descriptionTouched.current = value.trim() !== descriptionFor(selectedType);
+  };
+
+  const resolveThemeText = (data: CreateThemePayload) => {
+    if (!isPrefilledThemeType(selectedType)) {
+      return {
+        title: data.title,
+        description: data.description,
+        descriptionIsCustom: false,
+      };
     }
-  };
-
-  const enableCustomDescription = () => {
-    setIsCustomDescription(true);
-    setValue("description", "", { shouldDirty: true });
-  };
-
-  const restoreTemplateDescription = () => {
-    setIsCustomDescription(false);
-    setValue("description", getDefaultThemeDescription(selectedType), {
-      shouldDirty: true,
-    });
+    const templateDescription = descriptionFor(selectedType);
+    const description = data.description?.trim() || templateDescription;
+    return {
+      title: data.title?.trim() || titleFor(selectedType),
+      description,
+      descriptionIsCustom: description !== templateDescription,
+    };
   };
 
   const isTestType = isTestThemeType(selectedType);
@@ -201,9 +257,9 @@ export const useAddThemeForm = () => {
     canReceivePoints,
     isAutoFilled,
     userTests,
-    isCustomDescription,
-    enableCustomDescription,
-    restoreTemplateDescription,
+    onTitleEdited,
+    onDescriptionEdited,
+    resolveThemeText,
   };
 };
 

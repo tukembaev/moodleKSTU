@@ -15,7 +15,15 @@
     <script>
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker.getRegistrations().then((regs) => {
-          regs.forEach((reg) => reg.unregister());
+          regs.forEach((reg) => {
+            const scriptURL =
+              reg.active?.scriptURL ||
+              reg.waiting?.scriptURL ||
+              reg.installing?.scriptURL ||
+              "";
+            if (scriptURL.includes("h5p-preview-sw.js")) return;
+            reg.unregister();
+          });
         });
       }
       if ("caches" in window) {

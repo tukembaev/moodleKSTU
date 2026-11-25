@@ -165,14 +165,53 @@ export const DEFAULT_THEME_DESCRIPTIONS: Record<string, string> = {
   lb: "Лабораторная работа по теме",
   srs: "Самостоятельная работа студента по теме",
   rgz: "Расчетно-графическое задание по теме",
+  lit: "Список литературы по дисциплине",
+  other: "Дополнительный материал по теме",
   antiplag: "Проверка работы на антиплагиат",
 };
+
+const DESCRIPTION_THEME_KEYS = [
+  "lc",
+  "pr",
+  "lb",
+  "srs",
+  "rgz",
+  "lit",
+  "other",
+  "antiplag",
+] as const;
 
 export const getDefaultThemeDescription = (typeLabel?: string | null): string => {
   if (!typeLabel) return "";
   const canonical = resolveThemeTypeLabel(typeLabel);
-  const key = GRADED_THEME_TYPES.find((k) => TYPE_LABELS[k] === canonical);
+  const key = DESCRIPTION_THEME_KEYS.find((k) => TYPE_LABELS[k] === canonical);
   return key ? DEFAULT_THEME_DESCRIPTIONS[key] : "";
+};
+
+export const PREFILLED_THEME_KEYS = DESCRIPTION_THEME_KEYS;
+
+const NUMBERED_THEME_TITLES: Record<(typeof DESCRIPTION_THEME_KEYS)[number], string> = {
+  lc: "Лекционное занятие # {{n}}",
+  pr: "Практическое занятие # {{n}}",
+  lb: "Лабораторная работа # {{n}}",
+  srs: "СРС # {{n}}",
+  rgz: "РГЗ # {{n}}",
+  lit: "Литература # {{n}}",
+  other: "Другое # {{n}}",
+  antiplag: "Антиплагиат # {{n}}",
+};
+
+export const isPrefilledThemeType = (type?: string | null): boolean => {
+  if (!type) return false;
+  const canonical = resolveThemeTypeLabel(type);
+  return PREFILLED_THEME_KEYS.some((key) => TYPE_LABELS[key] === canonical);
+};
+
+export const getNumberedThemeTitleKey = (typeLabel?: string | null): string => {
+  if (!typeLabel) return "";
+  const canonical = resolveThemeTypeLabel(typeLabel);
+  const key = PREFILLED_THEME_KEYS.find((item) => TYPE_LABELS[item] === canonical);
+  return key ? NUMBERED_THEME_TITLES[key] : "";
 };
 
 type GradingModeSource = {

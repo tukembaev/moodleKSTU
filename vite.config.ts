@@ -1,7 +1,8 @@
 import path from "path"
-import type { IncomingMessage } from "http"
+import { createReadStream, cpSync, existsSync, statSync } from "node:fs"
+import type { IncomingMessage, ServerResponse } from "node:http"
 import react from "@vitejs/plugin-react"
-import { defineConfig, type ProxyOptions } from "vite"
+import { defineConfig, type Plugin, type PreviewServer, type ProxyOptions, type ViteDevServer } from "vite"
 import tailwindcss from "@tailwindcss/vite"
 import { API_TARGET, LOCAL_DJANGO_ORIGIN } from "./src/shared/api/api-target"
 // import basicSsl from "@vitejs/plugin-basic-ssl"
@@ -59,10 +60,69 @@ const localProxy =
       }
     : undefined;
 
+function h5pAssetType(filePath: string) {
+  if (filePath.endsWith(".js")) return "text/javascript"
+  if (filePath.endsWith(".css")) return "text/css"
+  if (filePath.endsWith(".woff2")) return "font/woff2"
+  if (filePath.endsWith(".woff")) return "font/woff"
+  if (filePath.endsWith(".gif")) return "image/gif"
+  if (filePath.endsWith(".svg")) return "image/svg+xml"
+  if (filePath.endsWith(".png")) return "image/png"
+  return "application/octet-stream"
+}
+
+function h5pPlayerAssetsPlugin(): Plugin {
+  const source = path.resolve("node_modules/h5p-standalone/dist")
+  const sourceRoot = source.endsWith(path.sep) ? source : source + path.sep
+  let outDir = path.resolve("dist")
+
+  const handler = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    try {
+      const raw = (req.url || "/").split("?")[0]
+      const rel = decodeURIComponent(raw).replace(/^\/+/, "")
+      if (!rel || rel.includes("\0") || rel.includes("..")) {
+        next()
+        return
+      }
+      const filePath = path.normalize(path.join(source, rel))
+      if (filePath !== source && !filePath.startsWith(sourceRoot)) {
+        res.statusCode = 403
+        res.end()
+        return
+      }
+      if (!existsSync(filePath) || !statSync(filePath).isFile()) {
+        next()
+        return
+      }
+      res.setHeader("Content-Type", h5pAssetType(filePath))
+      createReadStream(filePath).pipe(res)
+    } catch {
+      next()
+    }
+  }
+
+  return {
+    name: "h5p-player-assets",
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir)
+    },
+    configureServer(server: ViteDevServer) {
+      server.middlewares.use("/h5p-player", handler)
+    },
+    configurePreviewServer(server: PreviewServer) {
+      server.middlewares.use("/h5p-player", handler)
+    },
+    closeBundle() {
+      cpSync(source, path.join(outDir, "h5p-player"), { recursive: true })
+    },
+  }
+}
+
 export default defineConfig({
   plugins: [
     react(), // Fast Refresh включен по умолчанию для лучшего HMR
     tailwindcss(),
+    h5pPlayerAssetsPlugin(),
     
     // basicSsl() // Отключено - используем ngrok для HTTPS
   ],

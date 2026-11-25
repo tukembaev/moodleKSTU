@@ -1,4 +1,4 @@
-import { format, isValid, type Locale } from "date-fns";
+import { format, isValid } from "date-fns";
 import { TeacherGradeComment } from "entities/Course/lib/teacherComment";
 import {
   studentCanContinueTest,
@@ -48,20 +48,33 @@ const parseScheduleDate = (value: ScheduleValue): Date | null => {
   return isValid(date) ? date : null;
 };
 
-const formatScheduleDay = (date: Date, locale: Locale) =>
-  format(date, "d MMM yyyy", { locale }).replace(".", "");
-
 const ThemeScheduleLine = ({
   openDate,
   deadline,
+  withTime = false,
 }: {
   openDate?: ScheduleValue;
   deadline?: ScheduleValue;
+  withTime?: boolean;
 }) => {
   const { t, i18n } = useTranslation();
   const locale = getDateLocale(i18n.language);
   const open = parseScheduleDate(openDate);
   const due = parseScheduleDate(deadline);
+  const formatWhen = (date: Date) =>
+    format(date, withTime ? "d MMM yyyy, HH:mm" : "d MMM yyyy", { locale }).replace(
+      ".",
+      ""
+    );
+
+  if (withTime && (open || due)) {
+    return (
+      <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+        {open && <span>{t("Откроется {{date}}", { date: formatWhen(open) })}</span>}
+        {due && <span>{t("Закроется {{date}}", { date: formatWhen(due) })}</span>}
+      </p>
+    );
+  }
 
   if (!open && !due) {
     return (
@@ -77,8 +90,8 @@ const ThemeScheduleLine = ({
         <span className="inline-flex min-w-0 items-center gap-1">
           <span className="whitespace-normal">
             {t("с {{from}} по {{to}}", {
-              from: formatScheduleDay(open, locale),
-              to: due ? formatScheduleDay(due, locale) : t("сегодня"),
+              from: formatWhen(open),
+              to: due ? formatWhen(due) : t("сегодня"),
             })}
           </span>
         </span>
@@ -109,6 +122,7 @@ interface TaskItemProps {
   comment?: string | null;
   needsReview?: boolean | null;
   retakeAllowed?: boolean | null;
+  submittedAt?: string | null;
   canReceivePoints?: boolean;
   gradingMode?: ThemeGradingMode;
 }
@@ -134,6 +148,7 @@ export const TaskItem: FC<TaskItemProps> = ({
   comment,
   needsReview = null,
   retakeAllowed = null,
+  submittedAt = null,
   canReceivePoints = true,
   gradingMode = "points",
 }) => {
@@ -146,7 +161,13 @@ export const TaskItem: FC<TaskItemProps> = ({
     return Number.isFinite(value) ? value : null;
   })();
   const awaitingReview = status === true && savedPoints === null && passed == null;
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const dateLocale = getDateLocale(i18n.language);
+  const submittedDate = submittedAt ? new Date(submittedAt) : null;
+  const submittedLabel =
+    submittedDate && !Number.isNaN(submittedDate.getTime())
+      ? format(submittedDate, "d MMM yyyy, HH:mm", { locale: dateLocale })
+      : null;
   const showTeacherActions = !isStudent && !isTest && (onEdit || onDelete);
   const canTake =
     isTest &&
@@ -221,7 +242,18 @@ export const TaskItem: FC<TaskItemProps> = ({
             </span>
           )}
         </h4>
-        <ThemeScheduleLine openDate={openDate} deadline={deadline} />
+        {isTest ? (
+          (openDate || deadline) && (
+            <ThemeScheduleLine openDate={openDate} deadline={deadline} withTime />
+          )
+        ) : (
+          <ThemeScheduleLine openDate={openDate} deadline={deadline} />
+        )}
+        {isStudent && isTest && submittedLabel && (
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {t("Сдано {{date}}", { date: submittedLabel })}
+          </p>
+        )}
         {isStudent && isTest && canContinue ? (
           <p className="mt-0.5 text-xs text-blue-600 dark:text-blue-400">
             {t("Продолжить")}

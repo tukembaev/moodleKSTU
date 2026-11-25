@@ -104,7 +104,7 @@ const Header = () => {
                             )
                           )}
                         >
-                          {t("Нагрузка")}
+                          {t("Заполняемость")}
                         </Link>
                       </DropdownMenuItem>
                       <DropdownMenuItem asChild>

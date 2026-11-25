@@ -94,6 +94,11 @@ const TestCard = ({
   const { isStudent } = useAuth();
   const navigate = useNavigate();
   const dateLocale = getDateLocale(i18n.language);
+  const submittedAt = item.submittedAt ? new Date(item.submittedAt) : null;
+  const submittedLabel =
+    submittedAt && !Number.isNaN(submittedAt.getTime())
+      ? format(submittedAt, "d MMM yyyy, HH:mm", { locale: dateLocale })
+      : null;
   const passed = resolveTestPassed({
     result: item.result,
     minPoints: getTestMinPoints(item),
@@ -190,11 +195,18 @@ const TestCard = ({
               
               {/* Status for student */}
               {isStudent && (
-                <TestStatusBadge
-                  passed={passed}
-                  result={item.result}
-                  needsReview={item.needsReview}
-                />
+                <div className="flex flex-col items-start gap-1">
+                  <TestStatusBadge
+                    passed={passed}
+                    result={item.result}
+                    needsReview={item.needsReview}
+                  />
+                  {submittedLabel && (
+                    <span className="text-xs text-muted-foreground">
+                      {t("Сдано {{date}}", { date: submittedLabel })}
+                    </span>
+                  )}
+                </div>
               )}
               
               {/* Action button */}
@@ -324,6 +336,11 @@ const TestCard = ({
                 </span>
               </div>
               <TeacherGradeComment comment={item.comment} />
+              {submittedLabel && (
+                <p className="text-center text-xs text-muted-foreground">
+                  {t("Сдано {{date}}", { date: submittedLabel })}
+                </p>
+              )}
             </div>
           ) : passed === true ? (
             <div className="flex flex-col gap-2">
@@ -337,6 +354,11 @@ const TestCard = ({
                 </span>
               </div>
               <TeacherGradeComment comment={item.comment} />
+              {submittedLabel && (
+                <p className="text-center text-xs text-muted-foreground">
+                  {t("Сдано {{date}}", { date: submittedLabel })}
+                </p>
+              )}
             </div>
           ) : passed === false ? (
             <div className="flex flex-col gap-2">
@@ -350,6 +372,11 @@ const TestCard = ({
                 </span>
               </div>
               <TeacherGradeComment comment={item.comment} />
+              {submittedLabel && (
+                <p className="text-center text-xs text-muted-foreground">
+                  {t("Сдано {{date}}", { date: submittedLabel })}
+                </p>
+              )}
             </div>
           ) : null}
         </div>

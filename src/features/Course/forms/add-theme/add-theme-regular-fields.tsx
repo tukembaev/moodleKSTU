@@ -13,7 +13,6 @@ import {
 import { CreateThemePayload } from "../../model/types/course_payload";
 import { requiredField } from "shared/lib/onFormInvalid";
 import { ThemeDateRangeField } from "../theme-date-range-field";
-import { Button } from "shared/shadcn/ui/button";
 import { AddThemeGradingMode } from "./add-theme-grading-mode";
 
 interface AddThemeRegularFieldsProps {
@@ -25,9 +24,8 @@ interface AddThemeRegularFieldsProps {
   isAutoFilled?: boolean;
   setValue: UseFormSetValue<CreateThemePayload>;
   watch: UseFormWatch<CreateThemePayload>;
-  isCustomDescription?: boolean;
-  onEnableCustomDescription?: () => void;
-  onRestoreTemplateDescription?: () => void;
+  onTitleEdited?: (value: string) => void;
+  onDescriptionEdited?: (value: string) => void;
 }
 
 export const AddThemeRegularFields = ({
@@ -38,9 +36,8 @@ export const AddThemeRegularFields = ({
   isAutoFilled = false,
   setValue,
   watch,
-  isCustomDescription = false,
-  onEnableCustomDescription,
-  onRestoreTemplateDescription,
+  onTitleEdited,
+  onDescriptionEdited,
 }: AddThemeRegularFieldsProps) => {
   const { t } = useTranslation();
   const gradingMode = watch("grading_mode");
@@ -48,6 +45,9 @@ export const AddThemeRegularFields = ({
   if (isAutoFilled) {
     return null;
   }
+
+  const titleField = register("title");
+  const descriptionField = register("description");
 
   return (
     <>
@@ -84,6 +84,10 @@ export const AddThemeRegularFields = ({
       </div>
       )}
 
+      <p className="text-xs text-muted-foreground">
+        {t("Заполнено автоматически — нажмите на поле и измените, если нужно")}
+      </p>
+
       <div className="flex flex-col gap-2">
         <FieldLabel htmlFor="title">
           {t("Название")}
@@ -92,51 +96,27 @@ export const AddThemeRegularFields = ({
           placeholder={t("Введите название")}
           className="resize-none break-words w-full max-w-full"
           style={{ wordBreak: "break-word", overflowWrap: "break-word" }}
-          {...register("title", requiredField(t("Заполните название")))}
+          {...titleField}
+          onChange={(event) => {
+            titleField.onChange(event);
+            onTitleEdited?.(event.target.value);
+          }}
         />
-        {errors.title && (
-          <span className="text-xs text-red-500">{t("Название обязательно")}</span>
-        )}
       </div>
 
       <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-2">
-          <FieldLabel htmlFor="description">{t("Описание")}</FieldLabel>
-          {canReceivePoints &&
-            (isCustomDescription ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={onRestoreTemplateDescription}
-              >
-                {t("Вернуть шаблон")}
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={onEnableCustomDescription}
-              >
-                {t("Написать вручную")}
-              </Button>
-            ))}
-        </div>
+        <FieldLabel htmlFor="description">{t("Описание")}</FieldLabel>
         <Textarea
           placeholder={t("Введите описание")}
-          className="resize-none break-words w-full max-w-full read-only:cursor-not-allowed read-only:opacity-60"
+          className="resize-none break-words w-full max-w-full"
           style={{ wordBreak: "break-word", overflowWrap: "break-word" }}
-          readOnly={canReceivePoints && !isCustomDescription}
-          {...register(
-            "description",
-            canReceivePoints ? {} : requiredField(t("Заполните описание"))
-          )}
+          {...descriptionField}
           rows={4}
+          onChange={(event) => {
+            descriptionField.onChange(event);
+            onDescriptionEdited?.(event.target.value);
+          }}
         />
-        {errors.description && (
-          <span className="text-xs text-red-500">{t("Описание обязательно")}</span>
-        )}
       </div>
 
       {canReceivePoints && (

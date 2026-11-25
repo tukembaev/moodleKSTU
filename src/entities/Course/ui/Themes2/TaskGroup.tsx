@@ -101,8 +101,13 @@ export const TaskGroup: FC<TaskGroupProps> = ({
             status={task.status}
             locked={task.locked}
             isStudent={isStudent}
-            openDate={task.open_date ?? task.opening_date}
-            deadline={task.itemKind === "theme" ? task.deadline : undefined}
+            openDate={
+              task.itemKind === "test"
+                ? task.opens_at
+                : task.open_date ?? task.opening_date
+            }
+            deadline={task.itemKind === "test" ? task.closes_at : task.deadline}
+            submittedAt={task.submittedAt}
             activeRemarksCount={task.active_remarks_count}
               onClick={() =>
               onItemClick?.(task.id, task.itemKind, {

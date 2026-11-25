@@ -47,6 +47,9 @@ export interface CourseListTask {
   needsReview?: boolean | null;
   retakeAllowed?: boolean | null;
   created_at?: string;
+  opens_at?: string | null;
+  closes_at?: string | null;
+  submittedAt?: string | null;
 }
 
 const createdAtTime = (value: unknown) => {
@@ -116,9 +119,12 @@ export const TasksList: FC<TasksListProps> = ({
       status: test.status,
       locked: test.is_open === false,
       type_less: TYPE_LABELS.test,
-      deadline: test.opening_date,
+      deadline: test.closes_at || "",
       active_remarks_count: 0,
-      open_date: test.opening_date,
+      open_date: test.opens_at || undefined,
+      opens_at: test.opens_at,
+      closes_at: test.closes_at,
+      submittedAt: test.submittedAt,
       description: test.description || "",
       discipline_name: "",
       is_favorite: false,

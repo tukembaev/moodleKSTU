@@ -9,10 +9,10 @@ import { useNavigate } from "react-router-dom";
 import { useFormParam } from "shared/hooks";
 import { Card } from "shared/shadcn/ui/card";
 import { FieldLabel, RichTextEditor } from "shared/components";
-import { onFormInvalid, requiredField } from "shared/lib/onFormInvalid";
-import { isAllowedMaterialFile, MATERIAL_FILE_ACCEPT } from "shared/lib/fileKind";
+import { onFormInvalid } from "shared/lib/onFormInvalid";
+import { COURSE_MATERIAL_FILE_ACCEPT, isAllowedCourseMaterialFile } from "shared/lib/fileKind";
 import { UploadMaterialPayload } from "../model/types/course_payload";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "shared/shadcn/ui/tabs";
@@ -22,6 +22,8 @@ import { setMaterialDrawerWide } from "shared/lib/materialDrawerWidth";
 import { cn } from "shared/lib/utils";
 
 type MaterialTab = "file" | "text";
+
+const DEFAULT_MATERIAL_DESCRIPTION = "Учебный материал";
 
 type TextMaterialPayload = {
   description: string;
@@ -47,17 +49,19 @@ const Add_Material_file = () => {
   const textLayout = editing || tab === "text";
   const [html, setHtml] = useState("");
   const [editorSeed, setEditorSeed] = useState<string | null>(editing ? null : "new");
+  const descriptionSeeded = useRef(false);
   const {
     register,
     handleSubmit,
     formState: { errors },
     setValue,
     watch,
-  } = useForm<UploadMaterialPayload>();
+  } = useForm<UploadMaterialPayload>({
+    defaultValues: { description: "" },
+  });
   const {
     register: registerText,
     handleSubmit: handleTextSubmit,
-    formState: { errors: textErrors },
     setValue: setTextValue,
   } = useForm<TextMaterialPayload>({
     defaultValues: { description: "" },
@@ -86,20 +90,31 @@ const Add_Material_file = () => {
     setValue("course_detail", themeId || "");
   }, [themeId, setValue]);
 
+  useEffect(() => {
+    if (editing || descriptionSeeded.current) return;
+    descriptionSeeded.current = true;
+    const preset = t(DEFAULT_MATERIAL_DESCRIPTION);
+    setValue("description", preset);
+    setTextValue("description", preset);
+  }, [editing, setTextValue, setValue, t]);
+
   const onSubmitFile = async (data: UploadMaterialPayload) => {
     const file = watch("file");
 
     const formData = new FormData();
     if (file?.length) {
-      if (!isAllowedMaterialFile(file[0])) {
-        toast.error(t("Можно загрузить только PDF или изображения"));
+      if (!isAllowedCourseMaterialFile(file[0])) {
+        toast.error(t("Можно загрузить PDF, изображение, PowerPoint, Excel или H5P."));
         return;
       }
       formData.append("file", file[0]);
     } else {
       formData.append("url", data.url || "");
     }
-    formData.append("description", watch("description"));
+    formData.append(
+      "description",
+      watch("description")?.trim() || t(DEFAULT_MATERIAL_DESCRIPTION)
+    );
     formData.append("course_detail", data.course_detail);
 
     add_material(formData);
@@ -117,7 +132,7 @@ const Add_Material_file = () => {
       return;
     }
     const payload = {
-      description: data.description.trim(),
+      description: data.description.trim() || t(DEFAULT_MATERIAL_DESCRIPTION),
       content,
     };
     if (existing) {
@@ -159,17 +174,17 @@ const Add_Material_file = () => {
               className="grid gap-4 pt-2"
             >
               <div className="flex flex-col gap-2">
-                <FieldLabel htmlFor="course" required>
+                <FieldLabel htmlFor="course">
                   {t("Описание материала")}
                 </FieldLabel>
                 <Input
                   type="text"
                   placeholder={t("Введите описание")}
-                  {...register("description", requiredField(t("Заполните описание материала")))}
+                  {...register("description")}
                 />
-                {errors.description && (
-                  <span className="text-xs text-red-500">{t("Вопрос обязателен")}</span>
-                )}
+                <p className="text-xs text-muted-foreground">
+                  {t("Заполнено автоматически — нажмите на поле и измените, если нужно")}
+                </p>
               </div>
               {!watch("file")?.length && (
                 <div className="flex flex-col gap-2">
@@ -186,20 +201,20 @@ const Add_Material_file = () => {
                   <FieldLabel htmlFor="title">{t("Материал")}</FieldLabel>
                   <Input
                     type="file"
-                    accept={MATERIAL_FILE_ACCEPT}
+                    accept={COURSE_MATERIAL_FILE_ACCEPT}
                     placeholder={t("Выберите файл..")}
                     {...register("file", {
                       validate: (files) => {
                         if (!files?.length) return true;
                         return (
-                          isAllowedMaterialFile(files[0]) ||
-                          t("Можно загрузить только PDF или изображения")
+                          isAllowedCourseMaterialFile(files[0]) ||
+                          t("Можно загрузить PDF, изображение, PowerPoint, Excel или H5P.")
                         );
                       },
                     })}
                   />
                   <p className="text-xs text-muted-foreground">
-                    {t("Можно загрузить PDF или изображение. Рекомендуется PDF.")}
+                    {t("Можно загрузить PDF, изображение, PowerPoint, Excel или H5P.")}
                   </p>
                   {errors.file && (
                     <span className="text-xs text-red-500">
@@ -225,20 +240,18 @@ const Add_Material_file = () => {
               className="flex min-h-0 flex-1 flex-col gap-4 pt-2"
             >
               <div className="flex shrink-0 flex-col gap-2">
-                <FieldLabel htmlFor="text-description" required>
+                <FieldLabel htmlFor="text-description">
                   {t("Описание материала")}
                 </FieldLabel>
                 <Input
                   id="text-description"
                   type="text"
                   placeholder={t("Введите описание")}
-                  {...registerText("description", requiredField(t("Заполните описание материала")))}
+                  {...registerText("description")}
                 />
-                {textErrors.description && (
-                  <span className="text-xs text-red-500">
-                    {String(textErrors.description.message)}
-                  </span>
-                )}
+                <p className="text-xs text-muted-foreground">
+                  {t("Заполнено автоматически — нажмите на поле и измените, если нужно")}
+                </p>
               </div>
               <div className="flex min-h-0 flex-1 flex-col gap-2">
                 <FieldLabel required>{t("Текст материала")}</FieldLabel>

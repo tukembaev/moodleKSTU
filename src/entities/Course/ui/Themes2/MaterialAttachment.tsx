@@ -11,14 +11,18 @@ import {
 import { RichTextView, UseConfirmationDialog, UseTooltip } from "shared/components";
 import { FormQuery } from "shared/config/formConfig/formQuery";
 import { useForm } from "shared/hooks";
+import { DocumentPreview, type DocumentPreviewKind } from "shared/components/DocumentPreview";
 import ImagePreview from "shared/components/ImagePreview";
 import PdfViewer from "shared/components/PdfPreview";
 import {
   getExtension,
   getFileKindIcon,
   getYouTubeId,
+  isH5pExt,
   isImageExt,
   isPdfExt,
+  isPresentationExt,
+  isSpreadsheetFileExt,
 } from "shared/lib/fileKind";
 import {
   Attachment,
@@ -75,6 +79,16 @@ export function MaterialAttachment({
   const extension = getExtension(material.file_name || fileSource);
   const isPdf = !isUrl && (isPdfExt(extension) || fileSource.toLowerCase().includes(".pdf"));
   const isImage = !isUrl && isImageExt(extension);
+  const documentKind: DocumentPreviewKind | null =
+    isUrl || isText
+      ? null
+      : isH5pExt(extension)
+        ? "h5p"
+        : isPresentationExt(extension)
+          ? "pptx"
+          : isSpreadsheetFileExt(extension)
+            ? "excel"
+            : null;
   const FileKindIcon = getFileKindIcon(extension);
 
   const typeLabel = isUrl
@@ -286,6 +300,29 @@ export function MaterialAttachment({
           </DialogHeader>
           <div className="min-h-0 flex-1 overflow-hidden px-4 pb-4">
             <PdfViewer url={fileSource} inDialog={true} />
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  if (documentKind && fileSource) {
+    return (
+      <Dialog>
+        <Attachment className={className}>
+          {media}
+          {content}
+          {actions}
+          <DialogTrigger asChild>
+            <AttachmentTrigger aria-label={t("Открыть превью {{name}}", { name: sourceName })} />
+          </DialogTrigger>
+        </Attachment>
+        <DialogContent className="flex h-[96vh] max-h-[96vh] w-[96vw] max-w-[1800px] flex-col overflow-hidden p-0 sm:max-w-[1800px]">
+          <DialogHeader className="shrink-0 px-6 pt-5 pb-2">
+            <DialogTitle>{sourceName}</DialogTitle>
+          </DialogHeader>
+          <div className="min-h-0 flex-1 overflow-hidden px-4 pb-4">
+            <DocumentPreview url={fileSource} fileName={sourceName} kind={documentKind} />
           </div>
         </DialogContent>
       </Dialog>

@@ -120,7 +120,7 @@
 .avatar__edit { position: relative; }
 .avatar__edit .iconbtn { position: absolute; right: -4px; bottom: -4px; width: 32px; height: 32px; background: var(--primary); color: var(--on-primary); border: 3px solid var(--bg); }
 
-/* ---------- Нагрузка: карточки типов ---------- */
+/* ---------- Заполняемость: карточки типов ---------- */
 .typegrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .typestat { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border-radius: var(--r-sm); background: var(--surface-2); font-size: var(--fs-xs); color: var(--text-2); text-align: center; }
 .typestat b { font-size: var(--fs); color: var(--text); }

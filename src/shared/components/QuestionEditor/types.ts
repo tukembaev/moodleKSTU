@@ -37,6 +37,8 @@ export type QuestionCorrectAnswer = string | string[] | boolean | null;
 
 export interface QuestionOptionDraft {
   id?: string;
+  /** Stable key so an option can be marked correct before it has text. Not sent to the API. */
+  selectKey?: string;
   text: string;
   image?: File | null;
   imagePreview?: string;
@@ -54,10 +56,60 @@ export interface QuestionDraft {
 }
 
 export const emptyOptionDraft = (): QuestionOptionDraft => ({
+  selectKey: crypto.randomUUID(),
   text: "",
   image: null,
   imagePreview: undefined,
 });
+
+export const optionHasAnswerContent = (option: {
+  text?: string;
+  image?: File | null;
+  imagePreview?: string;
+}) => Boolean(option.text?.trim() || option.image || option.imagePreview);
+
+export const optionSelectKey = (
+  option: { id?: string; selectKey?: string; text: string },
+  index = 0
+) => {
+  if (option.text.trim()) return option.text;
+  return option.selectKey || option.id || `option-${index}`;
+};
+
+export const choiceCorrectKeys = (correctAnswer: QuestionCorrectAnswer): string[] => {
+  if (Array.isArray(correctAnswer)) return correctAnswer.filter((item) => item !== "");
+  if (typeof correctAnswer === "string" && correctAnswer) return [correctAnswer];
+  return [];
+};
+
+export const isChoiceOptionCorrect = (
+  option: QuestionOptionDraft,
+  index: number,
+  correctAnswer: QuestionCorrectAnswer
+) => choiceCorrectKeys(correctAnswer).includes(optionSelectKey(option, index));
+
+export const choiceCorrectAnswerForApi = (question: QuestionDraft): string | string[] => {
+  const selected = question.options.filter((option, index) =>
+    isChoiceOptionCorrect(option, index, question.correctAnswer)
+  );
+  if (resolveQuestionType(question) === "multiple_choice") {
+    return selected.map((option) => option.text);
+  }
+  return selected[0]?.text ?? "";
+};
+
+export const replaceChoiceKey = (
+  correctAnswer: QuestionCorrectAnswer,
+  prevKey: string,
+  nextKey: string
+): QuestionCorrectAnswer => {
+  if (prevKey === nextKey) return correctAnswer;
+  if (Array.isArray(correctAnswer)) {
+    return correctAnswer.map((item) => (item === prevKey ? nextKey : item));
+  }
+  if (correctAnswer === prevKey) return nextKey;
+  return correctAnswer;
+};
 
 export const isQuestionType = (value: unknown): value is QuestionType =>
   typeof value === "string" && QUESTION_TYPES.includes(value as QuestionType);
@@ -216,19 +268,13 @@ export const validateQuestionDraft = (question?: QuestionDraft): true | string =
     }
     return true;
   }
-  if (question.options.some((option) => !option.text.trim())) {
+  if (question.options.some((option) => !optionHasAnswerContent(option))) {
     return i18n.t("Заполните все варианты ответов");
   }
-  if (type === "multiple_choice") {
-    if (
-      !Array.isArray(question.correctAnswer) ||
-      question.correctAnswer.length === 0
-    ) {
-      return i18n.t("Выберите правильный ответ");
-    }
-    return true;
-  }
-  if (!question.correctAnswer) return i18n.t("Выберите правильный ответ");
+  const hasCorrect = question.options.some((option, index) =>
+    isChoiceOptionCorrect(option, index, question.correctAnswer)
+  );
+  if (!hasCorrect) return i18n.t("Выберите правильный ответ");
   return true;
 };
 
@@ -270,20 +316,20 @@ export const toApiQuestionPayload = (question: QuestionDraft): ApiQuestionPayloa
     return payload;
   }
 
-  const correctAnswers = Array.isArray(question.correctAnswer)
-    ? question.correctAnswer
-    : typeof question.correctAnswer === "string" && question.correctAnswer
-      ? [question.correctAnswer]
-      : [];
-
+  const selected = question.options.filter((option, index) =>
+    isChoiceOptionCorrect(option, index, question.correctAnswer)
+  );
   payload.correctAnswer =
-    type === "multiple_choice" ? correctAnswers : correctAnswers[0] || "";
+    type === "multiple_choice"
+      ? selected.map((option) => option.text)
+      : selected[0]?.text ?? "";
   payload.options = question.options
-    .filter((option) => option.text.trim() !== "")
-    .map((option) => ({
+    .map((option, index) => ({ option, index }))
+    .filter(({ option }) => optionHasAnswerContent(option))
+    .map(({ option, index }) => ({
       ...(option.id ? { id: option.id } : {}),
       text: option.text,
-      is_correct: correctAnswers.includes(option.text),
+      is_correct: isChoiceOptionCorrect(option, index, question.correctAnswer),
     }));
   return payload;
 };

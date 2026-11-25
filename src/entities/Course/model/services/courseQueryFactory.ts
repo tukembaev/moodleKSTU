@@ -152,6 +152,7 @@ export const courseQueries = {
                   queryKey: ['course', 'tests', courseId],
                   queryFn: () => getCourseTests(courseId),
                   enabled: !!courseId,
+                  refetchInterval: 30_000,
                 }),
       courseStreams: (courseId: string | null) =>
                 queryOptions({

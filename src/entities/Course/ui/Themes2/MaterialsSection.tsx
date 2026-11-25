@@ -14,7 +14,7 @@ import {
   EmptyTitle,
 } from "shared/shadcn/ui/empty";
 import { toast } from "sonner";
-import { splitMaterialFiles } from "shared/lib/fileKind";
+import { splitCourseMaterialFiles } from "shared/lib/fileKind";
 import { visibleThemeMaterials } from "entities/Course/lib/textMaterial";
 import { AddMaterialCard } from "./AddMaterialCard";
 import { MaterialAttachment } from "./MaterialAttachment";
@@ -91,10 +91,10 @@ export const MaterialsSection: FC<MaterialsSectionProps> = ({
       return;
     }
 
-    const { accepted, rejected } = splitMaterialFiles(files);
+    const { accepted, rejected } = splitCourseMaterialFiles(files);
     if (rejected.length) {
       toast.error(
-        t("{{count}} файл(ов) пропущены: допустимы только PDF и изображения", {
+        t("{{count}} файл(ов) пропущены: допустимы PDF, изображения, PowerPoint, Excel и H5P", {
           count: rejected.length,
         })
       );
@@ -104,7 +104,7 @@ export const MaterialsSection: FC<MaterialsSectionProps> = ({
     for (const file of accepted) {
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("description", file.name);
+      formData.append("description", t("Учебный материал"));
       formData.append("course_detail", themeId);
 
       add_material(formData);
@@ -136,7 +136,7 @@ export const MaterialsSection: FC<MaterialsSectionProps> = ({
             <LuUpload size={48} className="text-primary" />
             <p className="text-lg font-semibold">{t("Перетащите файлы сюда")}</p>
             <p className="text-sm text-muted-foreground">
-              {t("Можно загрузить PDF или изображение. Рекомендуется PDF.")}
+              {t("Можно загрузить PDF, изображение, PowerPoint, Excel или H5P.")}
             </p>
           </div>
         </div>

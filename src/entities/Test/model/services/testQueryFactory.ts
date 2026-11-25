@@ -25,6 +25,7 @@ export const testQueries = {
     queryOptions({
       queryKey: ["test", courseId ? { courseId } : "bank"],
       queryFn: () => getAllTest(courseId),
+      refetchInterval: courseId ? 30_000 : false,
     }),
   TestResult: (testId: string | null, courseId: string | null) =>
     queryOptions({

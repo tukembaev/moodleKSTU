@@ -6,6 +6,8 @@ import {
   FileSpreadsheetIcon,
   FileTextIcon,
   FileVideoIcon,
+  PresentationIcon,
+  PuzzleIcon,
   type LucideIcon,
 } from "lucide-react";
 
@@ -42,8 +44,32 @@ export function isPdfExt(extension: string) {
   return extension === "pdf";
 }
 
+export const PRESENTATION_EXT = ["ppt", "pptx"];
+export const H5P_EXT = ["h5p", "hp5"];
+
 export const MATERIAL_FILE_ACCEPT =
   "application/pdf,image/*,.pdf,.png,.jpg,.jpeg,.gif,.webp,.bmp,.svg,.avif";
+
+export const COURSE_MATERIAL_FILE_ACCEPT = [
+  MATERIAL_FILE_ACCEPT,
+  ".ppt,.pptx,.xls,.xlsx,.h5p,.hp5",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+].join(",");
+
+export function isPresentationExt(extension: string) {
+  return PRESENTATION_EXT.includes(extension);
+}
+
+export function isSpreadsheetFileExt(extension: string) {
+  return extension === "xls" || extension === "xlsx";
+}
+
+export function isH5pExt(extension: string) {
+  return H5P_EXT.includes(extension);
+}
 
 export function isAllowedMaterialFile(file: File) {
   const ext = getExtension(file.name);
@@ -52,11 +78,25 @@ export function isAllowedMaterialFile(file: File) {
   return type === "application/pdf" || type.startsWith("image/");
 }
 
+export function isAllowedCourseMaterialFile(file: File) {
+  if (isAllowedMaterialFile(file)) return true;
+  const ext = getExtension(file.name);
+  return isPresentationExt(ext) || isSpreadsheetFileExt(ext) || isH5pExt(ext);
+}
+
 export function splitMaterialFiles(files: File[]) {
+  return splitFilesBy(files, isAllowedMaterialFile);
+}
+
+export function splitCourseMaterialFiles(files: File[]) {
+  return splitFilesBy(files, isAllowedCourseMaterialFile);
+}
+
+function splitFilesBy(files: File[], allow: (file: File) => boolean) {
   const accepted: File[] = [];
   const rejected: File[] = [];
   for (const file of files) {
-    if (isAllowedMaterialFile(file)) {
+    if (allow(file)) {
       accepted.push(file);
     } else {
       rejected.push(file);
@@ -67,7 +107,9 @@ export function splitMaterialFiles(files: File[]) {
 
 export function getFileKindIcon(extension: string): LucideIcon {
   if (isImageExt(extension)) return FileIcon;
-  if (isPdfExt(extension) || ["doc", "docx", "ppt", "pptx", "txt"].includes(extension))
+  if (isH5pExt(extension)) return PuzzleIcon;
+  if (isPresentationExt(extension)) return PresentationIcon;
+  if (isPdfExt(extension) || ["doc", "docx", "txt"].includes(extension))
     return FileTextIcon;
   if (AUDIO_EXT.includes(extension)) return FileAudioIcon;
   if (VIDEO_EXT.includes(extension)) return FileVideoIcon;
