@@ -9,6 +9,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { UseTooltip } from "shared/components";
 import CheckboxCard from "shared/components/CheckboxCard";
 import {
+  choiceOptionsForApi,
   emptyOptionDraft,
   emptyQuestionDraft,
   isQuestionDraftStarted,
@@ -283,7 +284,7 @@ const Add_Quiz = () => {
         resolveQuestionType(question) === "single_choice" ||
         resolveQuestionType(question) === "multiple_choice"
       ) {
-        question.options.forEach((option, oIndex) => {
+        choiceOptionsForApi(question).forEach(({ option }, oIndex) => {
           if (option.image) {
             formDataToSend.append(`questions[${qIndex}][options][${oIndex}][image]`, option.image);
           }

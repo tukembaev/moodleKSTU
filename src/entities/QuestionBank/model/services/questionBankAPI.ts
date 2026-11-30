@@ -1,6 +1,7 @@
 import axios from "axios";
 import {
   choiceCorrectAnswerForApi,
+  choiceOptionsForApi,
   isChoiceOptionCorrect,
   resolveQuestionType,
   serializeCorrectAnswer,
@@ -62,6 +63,10 @@ function normalizeOption(raw: unknown): BankQuestion["options"][number] {
     id: String(pick(record, "id") ?? crypto.randomUUID()),
     text: String(pick(record, "text") ?? ""),
     imagePreview: optionalUrl(pick(record, "imagePreview", "image_preview", "image")),
+    isCorrect:
+      pick<boolean>(record, "is_correct", "isCorrect") === undefined
+        ? undefined
+        : Boolean(pick(record, "is_correct", "isCorrect")),
   };
 }
 
@@ -146,14 +151,19 @@ function questionFormData(draft: QuestionDraft): FormData {
         : draft.correctAnswer;
     formData.append("correctAnswer", serializeCorrectAnswer(answer));
   }
-  if (questionType === "single_choice" || questionType === "multiple_choice") {
+  const apiOptions =
+    questionType === "single_choice" || questionType === "multiple_choice"
+      ? choiceOptionsForApi(draft)
+      : [];
+  if (apiOptions.length) {
     formData.append(
       "options",
       JSON.stringify(
-        draft.options.map((option, index) => ({
+        apiOptions.map(({ option, index }) => ({
           ...(option.id ? { id: option.id } : {}),
           text: option.text,
           is_correct: isChoiceOptionCorrect(option, index, draft.correctAnswer),
+          ...(option.image || option.imagePreview ? { hasImage: true } : {}),
         }))
       )
     );
@@ -161,13 +171,11 @@ function questionFormData(draft: QuestionDraft): FormData {
   if (draft.questionImage instanceof File) {
     formData.append("questionImage", draft.questionImage);
   }
-  if (questionType === "single_choice" || questionType === "multiple_choice") {
-    draft.options.forEach((option, index) => {
-      if (option.image instanceof File) {
-        formData.append(`optionImage_${index}`, option.image);
-      }
-    });
-  }
+  apiOptions.forEach(({ option }, index) => {
+    if (option.image instanceof File) {
+      formData.append(`optionImage_${index}`, option.image);
+    }
+  });
   return formData;
 }
 
@@ -182,6 +190,22 @@ async function fileFromPreview(url: string | undefined, filename: string): Promi
 
 export function bankQuestionToDraft(question: BankQuestion): QuestionDraft {
   const questionType = resolveQuestionType(question);
+  let correctAnswer = question.correctAnswer;
+  if (questionType === "single_choice" || questionType === "multiple_choice") {
+    const fromFlags = question.options
+      .filter((option) => option.isCorrect)
+      .map((option, index) => (option.text.trim() ? option.text : option.id || `option-${index}`));
+    const fromText = Array.isArray(question.correctAnswer)
+      ? question.correctAnswer.map(String).filter((item) => item.trim())
+      : typeof question.correctAnswer === "string" && question.correctAnswer.trim()
+        ? [question.correctAnswer]
+        : [];
+    if (questionType === "multiple_choice") {
+      correctAnswer = fromText.length ? fromText : fromFlags;
+    } else if (!fromText.length) {
+      correctAnswer = fromFlags[0] || "";
+    }
+  }
   return {
     id: question.id,
     question: question.question,
@@ -193,7 +217,7 @@ export function bankQuestionToDraft(question: BankQuestion): QuestionDraft {
       image: null,
       imagePreview: option.imagePreview,
     })),
-    correctAnswer: question.correctAnswer,
+    correctAnswer,
     multipleAnswers: questionType === "multiple_choice",
     questionType,
   };

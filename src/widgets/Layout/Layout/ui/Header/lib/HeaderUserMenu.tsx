@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -6,22 +6,30 @@ import { LogOutIcon, UserCircleIcon } from "lucide-react";
 import { userQueries } from "entities/User";
 import { useAuth } from "shared/hooks";
 import { mergeProfileIntoSession, performLogout } from "shared/lib/auth";
+import { cn } from "shared/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "shared/shadcn/ui/avatar";
 import { Button } from "shared/shadcn/ui/button";
-import { Skeleton } from "shared/shadcn/ui/skeleton";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "shared/shadcn/ui/dropdown-menu";
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "shared/shadcn/ui/popover";
+import { Separator } from "shared/shadcn/ui/separator";
+import { Skeleton } from "shared/shadcn/ui/skeleton";
+import { AppsLauncherPanel, useLauncherApps } from "./AppsLauncher";
+
+const menuActionClass = cn(
+  "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none transition-colors",
+  "hover:bg-accent hover:text-accent-foreground",
+  "focus-visible:bg-accent focus-visible:text-accent-foreground",
+  "[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground"
+);
 
 export function HeaderUserMenu() {
   const { t } = useTranslation();
   const auth_data = useAuth();
+  const [open, setOpen] = useState(false);
+  const launcherApps = useLauncherApps();
   const { data: me, isLoading } = useQuery({
     ...userQueries.me(),
     enabled: auth_data.isAuthenticated,
@@ -39,6 +47,7 @@ export function HeaderUserMenu() {
   }, [me]);
 
   const onExit = () => {
+    setOpen(false);
     void performLogout({ redirect: true });
   };
 
@@ -51,9 +60,15 @@ export function HeaderUserMenu() {
   const displayName = `${firstName} ${lastName}`.trim() || me?.username || t("Профиль");
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="rounded-full">
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="rounded-full"
+          aria-label={t("Аккаунт")}
+        >
           {isLoading && !me ? (
             <Skeleton className="h-8 w-8 rounded-lg" />
           ) : (
@@ -67,55 +82,55 @@ export function HeaderUserMenu() {
             </Avatar>
           )}
         </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        className="min-w-56 rounded-lg"
-        side="bottom"
+      </PopoverTrigger>
+      <PopoverContent
         align="end"
-        sideOffset={4}
+        sideOffset={8}
+        className="w-[min(100vw-1.5rem,20rem)] rounded-xl p-2 shadow-xl"
       >
-        <DropdownMenuLabel className="p-0 font-normal">
-          <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-            <Avatar className="h-8 w-8 rounded-lg">
-              <AvatarImage
-                src={avatar}
-                alt={firstName}
-                className="object-cover"
-              />
-              <AvatarFallback className="rounded-lg">{initials}</AvatarFallback>
-            </Avatar>
-            <div className="grid flex-1 text-left text-sm leading-tight">
-              {isLoading && !me ? (
-                <>
-                  <Skeleton className="h-4 w-28" />
-                  <Skeleton className="mt-1 h-3 w-36" />
-                </>
-              ) : (
-                <>
-                  <span className="truncate font-medium">{displayName}</span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {email}
-                  </span>
-                </>
-              )}
-            </div>
+        <div className="flex items-center gap-2 px-2 py-1.5 text-left text-sm">
+          <Avatar className="h-8 w-8 rounded-lg">
+            <AvatarImage src={avatar} alt={firstName} className="object-cover" />
+            <AvatarFallback className="rounded-lg">{initials}</AvatarFallback>
+          </Avatar>
+          <div className="grid flex-1 text-left text-sm leading-tight">
+            {isLoading && !me ? (
+              <>
+                <Skeleton className="h-4 w-28" />
+                <Skeleton className="mt-1 h-3 w-36" />
+              </>
+            ) : (
+              <>
+                <span className="truncate font-medium">{displayName}</span>
+                <span className="truncate text-xs text-muted-foreground">
+                  {email}
+                </span>
+              </>
+            )}
           </div>
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          <DropdownMenuItem asChild>
-            <NavLink to="/profile" className="flex items-center gap-2">
-              <UserCircleIcon />
-              {t("Профиль")}
-            </NavLink>
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={onExit}>
+        </div>
+
+        {launcherApps.length > 0 && (
+          <>
+            <Separator className="my-1" />
+            <AppsLauncherPanel onNavigate={() => setOpen(false)} />
+          </>
+        )}
+        <Separator className="my-1" />
+
+        <NavLink
+          to="/profile"
+          className={menuActionClass}
+          onClick={() => setOpen(false)}
+        >
+          <UserCircleIcon />
+          {t("Профиль")}
+        </NavLink>
+        <button type="button" className={menuActionClass} onClick={onExit}>
           <LogOutIcon />
           {t("Выйти")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        </button>
+      </PopoverContent>
+    </Popover>
   );
 }

@@ -15,6 +15,7 @@ import { useEffect, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { MobileBottomSheet } from "shared/components";
+import { AppsLauncherPanel } from "../Header/lib/AppsLauncher";
 import { AppRoutes, RoutePath } from "shared/config/routeConfig/routePath";
 import { useAuth } from "shared/hooks";
 import { mergeProfileIntoSession, performLogout } from "shared/lib/auth";
@@ -97,6 +98,11 @@ export function MobileProfileSheet({
           </span>
         </div>
       </div>
+
+      <AppsLauncherPanel
+        className="mt-3"
+        onNavigate={() => onOpenChange(false)}
+      />
 
       <nav className="mt-3 overflow-hidden rounded-xl border">
         <MenuRow

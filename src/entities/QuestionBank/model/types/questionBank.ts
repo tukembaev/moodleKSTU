@@ -4,7 +4,9 @@ import type {
   QuestionType,
 } from "shared/components/QuestionEditor";
 
-export type BankQuestionOption = Pick<QuestionOptionDraft, "id" | "text" | "imagePreview">;
+export type BankQuestionOption = Pick<QuestionOptionDraft, "id" | "text" | "imagePreview"> & {
+  isCorrect?: boolean;
+};
 
 export interface BankQuestion {
   id: string;

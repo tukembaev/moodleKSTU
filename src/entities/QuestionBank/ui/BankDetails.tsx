@@ -284,7 +284,10 @@ const BankDetails = () => {
                     )}
                   >
                     {question.options.map((option, optionIndex) => {
-                      const isCorrect = answers.has(option.text);
+                      const isCorrect =
+                        typeof option.isCorrect === "boolean"
+                          ? option.isCorrect
+                          : option.text.trim() !== "" && answers.has(option.text);
                       const letter = String.fromCharCode(65 + optionIndex);
                       return (
                         <li

@@ -88,6 +88,11 @@ export const isChoiceOptionCorrect = (
   correctAnswer: QuestionCorrectAnswer
 ) => choiceCorrectKeys(correctAnswer).includes(optionSelectKey(option, index));
 
+export const choiceOptionsForApi = (question: QuestionDraft) =>
+  question.options
+    .map((option, index) => ({ option, index }))
+    .filter(({ option }) => optionHasAnswerContent(option));
+
 export const choiceCorrectAnswerForApi = (question: QuestionDraft): string | string[] => {
   const selected = question.options.filter((option, index) =>
     isChoiceOptionCorrect(option, index, question.correctAnswer)
@@ -291,7 +296,7 @@ export type ApiQuestionPayload = {
   questionType: QuestionType;
   multipleAnswers: boolean;
   correctAnswer?: QuestionCorrectAnswer;
-  options?: Array<{ id?: string; text: string; is_correct?: boolean }>;
+  options?: Array<{ id?: string; text: string; is_correct?: boolean; hasImage?: boolean }>;
 };
 
 export const toApiQuestionPayload = (question: QuestionDraft): ApiQuestionPayload => {
@@ -323,13 +328,11 @@ export const toApiQuestionPayload = (question: QuestionDraft): ApiQuestionPayloa
     type === "multiple_choice"
       ? selected.map((option) => option.text)
       : selected[0]?.text ?? "";
-  payload.options = question.options
-    .map((option, index) => ({ option, index }))
-    .filter(({ option }) => optionHasAnswerContent(option))
-    .map(({ option, index }) => ({
-      ...(option.id ? { id: option.id } : {}),
-      text: option.text,
-      is_correct: isChoiceOptionCorrect(option, index, question.correctAnswer),
-    }));
+  payload.options = choiceOptionsForApi(question).map(({ option, index }) => ({
+    ...(option.id ? { id: option.id } : {}),
+    text: option.text,
+    is_correct: isChoiceOptionCorrect(option, index, question.correctAnswer),
+    ...(option.image || option.imagePreview ? { hasImage: true } : {}),
+  }));
   return payload;
 };

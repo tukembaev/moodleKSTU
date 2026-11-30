@@ -17,6 +17,20 @@ export function useHasPermission(permission: string) {
   };
 }
 
+export function usePermissions() {
+  const auth = useAuth();
+  const enabled = auth.isAuthenticated;
+  const { data: me, isPending } = useQuery({
+    ...userQueries.me(),
+    enabled,
+  });
+
+  return {
+    permissions: me?.permissions,
+    isLoading: enabled && isPending,
+  };
+}
+
 export function useHasAntiplagiatPermission() {
   const auth = useAuth();
   const enabled = auth.isAuthenticated;

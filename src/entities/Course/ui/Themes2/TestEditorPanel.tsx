@@ -19,6 +19,7 @@ import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { LuLibrary } from "react-icons/lu";
 import { UseConfirmationDialog, UseTooltip } from "shared/components";
 import {
+  choiceOptionsForApi,
   emptyOptionDraft,
   emptyQuestionDraft,
   isQuestionDraftStarted,
@@ -397,18 +398,19 @@ export const TestEditorPanel: FC<TestEditorPanelProps> = ({
             question.questionImage
           );
         }
-        question.options.forEach((option, oIndex) => {
-          if (
-            option.image instanceof File &&
-            (resolveQuestionType(question) === "single_choice" ||
-              resolveQuestionType(question) === "multiple_choice")
-          ) {
-            formDataToSend.append(
-              `questions[${qIndex}][options][${oIndex}][image]`,
-              option.image
-            );
-          }
-        });
+        if (
+          resolveQuestionType(question) === "single_choice" ||
+          resolveQuestionType(question) === "multiple_choice"
+        ) {
+          choiceOptionsForApi(question).forEach(({ option }, oIndex) => {
+            if (option.image instanceof File) {
+              formDataToSend.append(
+                `questions[${qIndex}][options][${oIndex}][image]`,
+                option.image
+              );
+            }
+          });
+        }
       });
       updateTestForm({ id: testId, formData: formDataToSend });
       return;

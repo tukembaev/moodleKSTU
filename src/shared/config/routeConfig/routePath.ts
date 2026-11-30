@@ -66,3 +66,13 @@ export const RoutePath: Record<AppRoutes | AppSubRoutes, string> = {
   [AppRoutes.GUIDE]: "/guide",
   [AppRoutes.NOT_FOUND]: "*",
 };
+
+/** Внешние сервисы университета. Открываются из лаунчера в шапке. */
+export const ExternalRoutes = {
+  ABITURIENT_COMMISSION: "https://abiturient.kstu.kg",
+  ADM_PORTAL: "https://adm.kstu.kg/",
+  HR_DEPARTMENT: "https://adm.kstu.kg/",
+  DORMITORY: "https://uportal.kstu.kg/",
+  QR_AUDITORIUMS: "https://qr.kstu.kg",
+  UNET: "https://unet.kstu.kg",
+} as const;
