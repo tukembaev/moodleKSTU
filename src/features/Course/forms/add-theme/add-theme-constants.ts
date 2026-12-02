@@ -159,18 +159,7 @@ export const GRADING_MODE_OPTIONS: { value: ThemeGradingMode; label: string }[] 
   { value: "points", label: "Баллы" },
 ];
 
-export const DEFAULT_THEME_DESCRIPTIONS: Record<string, string> = {
-  lc: "Лекционный материал по теме занятия",
-  pr: "Практическое занятие по теме",
-  lb: "Лабораторная работа по теме",
-  srs: "Самостоятельная работа студента по теме",
-  rgz: "Расчетно-графическое задание по теме",
-  lit: "Список литературы по дисциплине",
-  other: "Дополнительный материал по теме",
-  antiplag: "Проверка работы на антиплагиат",
-};
-
-const DESCRIPTION_THEME_KEYS = [
+export const PREFILLED_THEME_KEYS = [
   "lc",
   "pr",
   "lb",
@@ -181,18 +170,9 @@ const DESCRIPTION_THEME_KEYS = [
   "antiplag",
 ] as const;
 
-export const getDefaultThemeDescription = (typeLabel?: string | null): string => {
-  if (!typeLabel) return "";
-  const canonical = resolveThemeTypeLabel(typeLabel);
-  const key = DESCRIPTION_THEME_KEYS.find((k) => TYPE_LABELS[k] === canonical);
-  return key ? DEFAULT_THEME_DESCRIPTIONS[key] : "";
-};
-
-export const PREFILLED_THEME_KEYS = DESCRIPTION_THEME_KEYS;
-
 export const THEME_TITLE_MAX_LENGTH = 60;
 
-const NUMBERED_THEME_TITLES: Record<(typeof DESCRIPTION_THEME_KEYS)[number], string> = {
+const NUMBERED_THEME_TITLES: Record<(typeof PREFILLED_THEME_KEYS)[number], string> = {
   lc: "Лекционное занятие # {{n}}",
   pr: "Практическое занятие # {{n}}",
   lb: "Лабораторная работа # {{n}}",

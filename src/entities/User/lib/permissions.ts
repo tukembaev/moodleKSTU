@@ -1,6 +1,8 @@
 export const DEPARTMENT_PERMISSION = "it:department";
+export const TECH_SUPPORT_PERMISSION = "permission:lmstechsupport";
 export const ANTIPLAGIAT_PERMISSION = "permission:antiplag";
 export const ANTIPLAG_PERMISSION = ANTIPLAGIAT_PERMISSION;
+export const LMS_BUGS_REPORT_PERMISSION = "permission:lmsbugsreport";
 
 export const ADM_PERMISSIONS_ADMIN = "adm:permissions" as const;
 export const ADM_HR_SERVICE_PERMISSION = "adm:hr:service" as const;

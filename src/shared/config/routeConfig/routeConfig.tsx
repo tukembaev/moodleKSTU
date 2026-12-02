@@ -23,8 +23,10 @@ import CourseInvitePage from "pages/CourseInvitePage/ui/CourseInvitePage";
 import { WorkloadPage } from "pages/WorkloadPage";
 import { AntiplagiatPage } from "pages/AntiplagiatPage";
 import { VkrReportPage } from "pages/VkrReportPage";
+import { BugsReportPage } from "pages/BugsReportPage";
 import { TodayPage } from "pages/TodayPage";
 import { TeacherGuidePage } from "pages/TeacherGuidePage";
+import { TechSupportPage } from "pages/TechSupportPage";
 import {
   AppRoutes,
   AppSubRoutes,
@@ -183,6 +185,16 @@ export const routeConfig: Record<AppRoutes, AppRoutesProps> = {
     path: RoutePath[AppRoutes.GUIDE],
     element: <TeacherGuidePage />,
     breadcrumbName: "Руководство",
+  },
+  [AppRoutes.TECH_SUPPORT]: {
+    path: RoutePath[AppRoutes.TECH_SUPPORT],
+    element: <TechSupportPage />,
+    breadcrumbName: "Техподдержка",
+  },
+  [AppRoutes.BUGS_REPORT]: {
+    path: RoutePath[AppRoutes.BUGS_REPORT],
+    element: <BugsReportPage />,
+    breadcrumbName: "Ошибки",
   },
   [AppRoutes.NOT_FOUND]: {
     path: RoutePath.not_found,

@@ -15,7 +15,6 @@ import {
   isTestThemeType,
   resolveThemeTypeLabel,
   TYPE_LABELS,
-  getDefaultThemeDescription,
   getNumberedThemeTitleKey,
 } from "./add-theme-constants";
 import { requiredField } from "shared/lib/onFormInvalid";
@@ -49,7 +48,7 @@ export const useAddThemeForm = () => {
 
   const typeParam = useFormParam("type");
 
-  // Get course details to auto-generate title/description and number modules
+  // Get course details to auto-generate the title and number modules
   const { data: courseDetails } = useQuery(courseQueries.allTasks(courseId || null));
 
   // Get all tests
@@ -73,8 +72,6 @@ export const useAddThemeForm = () => {
     return t(key, { n: countThemesOfType(typeLabel) + 1 });
   };
 
-  const descriptionFor = (typeLabel: string) => t(getDefaultThemeDescription(typeLabel));
-
   const applyNumberedTemplates = (typeLabel: string) => {
     if (!isPrefilledThemeType(typeLabel)) return;
     if (!titleTouched.current) {
@@ -82,13 +79,6 @@ export const useAddThemeForm = () => {
       if (getValues("title") !== nextTitle) {
         setValue("title", nextTitle, { shouldDirty: false, shouldValidate: false });
       }
-    }
-    const nextDescription = descriptionFor(typeLabel);
-    if (getValues("description") !== nextDescription) {
-      setValue("description", nextDescription, {
-        shouldDirty: false,
-        shouldValidate: false,
-      });
     }
   };
 
@@ -127,7 +117,6 @@ export const useAddThemeForm = () => {
   };
 
   const applyAutoFields = (typeLabel: string) => {
-    const courseName = courseDetails?.discipline_name || "";
     const isModule = typeLabel === TYPE_LABELS.md;
 
     let title = typeLabel;
@@ -139,12 +128,7 @@ export const useAddThemeForm = () => {
       title = `${typeLabel} №${moduleCount + 1}`;
     }
 
-    const description = courseName
-      ? `${typeLabel} для ${courseName}`
-      : typeLabel;
-
     setValue("title", title, { shouldValidate: true, shouldDirty: true });
-    setValue("description", description, { shouldValidate: true, shouldDirty: true });
     setValue("opening_date", null, { shouldDirty: true });
     setValue("deadline", null, { shouldDirty: true });
     setValue("locked", false, { shouldDirty: true });
@@ -189,19 +173,9 @@ export const useAddThemeForm = () => {
     titleTouched.current = value.trim() !== titleFor(selectedType);
   };
 
-  const resolveThemeText = (data: CreateThemePayload) => {
-    if (!isPrefilledThemeType(selectedType)) {
-      return {
-        title: data.title,
-        description: data.description,
-        descriptionIsCustom: false,
-      };
-    }
-    return {
-      title: data.title?.trim() || titleFor(selectedType),
-      description: descriptionFor(selectedType),
-      descriptionIsCustom: false,
-    };
+  const resolveThemeTitle = (data: CreateThemePayload) => {
+    if (!isPrefilledThemeType(selectedType)) return data.title;
+    return data.title?.trim() || titleFor(selectedType);
   };
 
   const isTestType = isTestThemeType(selectedType);
@@ -246,7 +220,7 @@ export const useAddThemeForm = () => {
     isAutoFilled,
     userTests,
     onTitleEdited,
-    resolveThemeText,
+    resolveThemeTitle,
   };
 };
 

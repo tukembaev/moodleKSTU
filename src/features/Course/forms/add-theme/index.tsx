@@ -32,7 +32,7 @@ const Add_Theme = () => {
     isAutoFilled,
     userTests,
     onTitleEdited,
-    resolveThemeText,
+    resolveThemeTitle,
   } = useAddThemeForm();
 
   const { mutate: add_theme, isPending: isThemePending } = courseQueries.create_theme();
@@ -47,21 +47,22 @@ const Add_Theme = () => {
         test_id: data.test_id,
       });
     } else {
-      const text = resolveThemeText(data);
-      const title = text.title?.trim() ?? "";
+      const title = resolveThemeTitle(data)?.trim() ?? "";
 
       if (title.length > THEME_TITLE_MAX_LENGTH) {
         toast.warning(t("Название темы слишком большое, сократите его"));
         return;
       }
 
+      const theme = { ...data };
+      delete theme.description;
+      delete theme.description_is_custom;
+
       if (canReceivePoints) {
         const mode = data.grading_mode;
         add_theme({
-          ...data,
+          ...theme,
           title,
-          description: text.description,
-          description_is_custom: text.descriptionIsCustom,
           grading_mode: mode,
           max_points: mode === "points" ? data.max_points : 0,
           opening_date: data.opening_date ?? null,
@@ -69,10 +70,8 @@ const Add_Theme = () => {
         });
       } else {
         add_theme({
-          ...data,
+          ...theme,
           title,
-          description: text.description,
-          description_is_custom: text.descriptionIsCustom,
           grading_mode: "none",
           max_points: 0,
           locked: false,

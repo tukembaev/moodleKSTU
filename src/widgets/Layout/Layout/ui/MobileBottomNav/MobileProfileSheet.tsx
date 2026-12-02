@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { hasDepartmentAccess } from "entities/User/lib/permissions";
+import { hasDepartmentAccess, hasPermission, LMS_BUGS_REPORT_PERMISSION } from "entities/User/lib/permissions";
 import { userQueries } from "entities/User/model/userQueryFactory";
 import {
   BookOpen,
   BriefcaseBusiness,
+  LifeBuoy,
+  Bug,
   CalendarDays,
   ChevronRight,
   FileSpreadsheet,
@@ -39,6 +41,7 @@ export function MobileProfileSheet({
     enabled: auth.isAuthenticated,
   });
   const canSeeWorkload = hasDepartmentAccess(me?.permissions);
+  const canSeeBugs = hasPermission(me?.permissions, LMS_BUGS_REPORT_PERMISSION);
 
   useEffect(() => {
     if (!me) return;
@@ -120,6 +123,18 @@ export function MobileProfileSheet({
           label={t("Мои курсы")}
           onClick={() => go(RoutePath[AppRoutes.COURSES])}
         />
+        <MenuRow
+          icon={LifeBuoy}
+          label={t("Техподдержка")}
+          onClick={() => go(RoutePath[AppRoutes.TECH_SUPPORT])}
+        />
+        {canSeeBugs && (
+          <MenuRow
+            icon={Bug}
+            label={t("Ошибки")}
+            onClick={() => go(RoutePath[AppRoutes.BUGS_REPORT])}
+          />
+        )}
         {!auth.isStudent && canSeeWorkload && (
           <>
             <div className="border-b px-3.5 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
