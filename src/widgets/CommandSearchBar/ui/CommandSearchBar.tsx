@@ -17,10 +17,9 @@ import {
 } from "shared/shadcn/ui/empty";
 import { cn } from "shared/lib/utils";
 import { searchQueries } from "../model/globalSearchAPI";
-import CoursesGroup from "./CommandGroups/CoursesGroup";
-import EmployeesGroup from "./CommandGroups/EmployeesGroup";
 import FilesGroup from "./CommandGroups/FilesGroup";
 import StudyTasksGroup from "./CommandGroups/StudyTasksGroup";
+import TestsGroup from "./CommandGroups/TestsGroup";
 import SearchLoader from "./SearchLoader";
 
 interface CommandSearchBarProps {
@@ -42,7 +41,7 @@ function SearchHint() {
         <EmptyTitle>{t("Что можно найти")}</EmptyTitle>
         <EmptyDescription>
           {t(
-            "Введите название курса, фамилию преподавателя или имя файла. Результаты появятся сразу — так быстрее, чем листать длинные списки."
+            "Введите название темы, файла или теста. Поиск идёт только по вашим курсам, под результатом будет название курса."
           )}
         </EmptyDescription>
       </EmptyContent>
@@ -65,6 +64,7 @@ const CommandSearchBar = ({
 
   return (
     <Command
+      shouldFilter={false}
       className={cn(
         variant === "plain"
           ? "rounded-none border-0 bg-transparent shadow-none"
@@ -93,7 +93,7 @@ const CommandSearchBar = ({
             (e.target as HTMLInputElement).blur();
           }
         }}
-        placeholder={t("Курс, преподаватель или файл")}
+        placeholder={t("Тема, файл или тест")}
       />
       {showList &&
         (!query ? (
@@ -108,13 +108,12 @@ const CommandSearchBar = ({
               <>
                 <CommandEmpty>
                   {t(
-                    "Ничего не найдено. Попробуйте другое название курса, фамилию или файл."
+                    "Ничего не найдено. Попробуйте другое название темы, файла или теста."
                   )}
                 </CommandEmpty>
-                <CoursesGroup data={data?.courses || []} />
-                <EmployeesGroup data={data?.employees || []} />
-                <FilesGroup data={data?.files || []} />
                 <StudyTasksGroup data={data?.study_tasks || []} />
+                <FilesGroup data={data?.files || []} />
+                <TestsGroup data={data?.tests || []} />
               </>
             )}
           </CommandList>

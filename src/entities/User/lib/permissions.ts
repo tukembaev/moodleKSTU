@@ -1,8 +1,8 @@
 export const DEPARTMENT_PERMISSION = "it:department";
-export const TECH_SUPPORT_PERMISSION = "permission:lmstechsupport";
-export const ANTIPLAGIAT_PERMISSION = "permission:antiplag";
+export const TECH_SUPPORT_PERMISSION = "lms:techsupport";
+export const ANTIPLAGIAT_PERMISSION = "lms:antiplag";
 export const ANTIPLAG_PERMISSION = ANTIPLAGIAT_PERMISSION;
-export const LMS_BUGS_REPORT_PERMISSION = "permission:lmsbugsreport";
+export const LMS_BUGS_REPORT_PERMISSION = "lms:bugsreport";
 
 export const ADM_PERMISSIONS_ADMIN = "adm:permissions" as const;
 export const ADM_HR_SERVICE_PERMISSION = "adm:hr:service" as const;
@@ -47,15 +47,5 @@ export function hasDepartmentAccess(
 export function hasAntiplagiatAccess(
   permissions?: string[] | null
 ): boolean {
-  return Boolean(
-    permissions?.some((p) => {
-      const lower = String(p).toLowerCase().trim();
-      return (
-        lower === "permission:antiplag" ||
-        lower === "antiplag" ||
-        lower === "antiplagiat" ||
-        lower === "permission:antiplagiat"
-      );
-    })
-  );
+  return hasPermission(permissions, ANTIPLAGIAT_PERMISSION);
 }

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "shared/hooks";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "shared/shadcn/ui/tabs";
+import { TestingSectionTabs } from "./TestingSectionTabs";
 
 const TestingPage = () => {
   const { t } = useTranslation();
@@ -26,7 +27,8 @@ const TestingPage = () => {
     <div>
       {!isTestSubRoute ? (
         <div className="flex flex-col">
-          <h2 className="text-4xl sm:text-5xl font-semibold tracking-tight text-left">
+          <TestingSectionTabs />
+          <h2 className="mt-4 text-4xl sm:text-5xl font-semibold tracking-tight text-left">
             {t("Мои тесты")}
           </h2>
           <p className="mt-1.5 mb-4 text-lg text-muted-foreground">

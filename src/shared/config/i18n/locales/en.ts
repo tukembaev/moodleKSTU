@@ -4,6 +4,7 @@ export const en: Record<string, string> = {
   "Мои курсы": "My courses",
   Тестирование: "Testing",
   "Коллекция вопросов": "Question bank",
+  Помощь: "Help",
   Заполняемость: "Fillability",
   Руководство: "Guide",
   Уведомления: "Notifications",

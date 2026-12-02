@@ -1,5 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { hasDepartmentAccess, hasPermission, LMS_BUGS_REPORT_PERMISSION } from "entities/User/lib/permissions";
+import {
+  hasDepartmentAccess,
+  hasPermission,
+  LMS_BUGS_REPORT_PERMISSION,
+} from "entities/User/lib/permissions";
 import { userQueries } from "entities/User/model/userQueryFactory";
 import {
   BookOpen,
@@ -42,6 +46,7 @@ export function MobileProfileSheet({
   });
   const canSeeWorkload = hasDepartmentAccess(me?.permissions);
   const canSeeBugs = hasPermission(me?.permissions, LMS_BUGS_REPORT_PERMISSION);
+  const canSeeGuide = !auth.isStudent;
 
   useEffect(() => {
     if (!me) return;
@@ -123,18 +128,6 @@ export function MobileProfileSheet({
           label={t("Мои курсы")}
           onClick={() => go(RoutePath[AppRoutes.COURSES])}
         />
-        <MenuRow
-          icon={LifeBuoy}
-          label={t("Техподдержка")}
-          onClick={() => go(RoutePath[AppRoutes.TECH_SUPPORT])}
-        />
-        {canSeeBugs && (
-          <MenuRow
-            icon={Bug}
-            label={t("Ошибки")}
-            onClick={() => go(RoutePath[AppRoutes.BUGS_REPORT])}
-          />
-        )}
         {!auth.isStudent && canSeeWorkload && (
           <>
             <div className="border-b px-3.5 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -157,6 +150,30 @@ export function MobileProfileSheet({
             />
           </>
         )}
+        <>
+            <div className="border-b px-3.5 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              {t("Помощь")}
+            </div>
+            <MenuRow
+              icon={LifeBuoy}
+              label={t("Техподдержка")}
+              onClick={() => go(RoutePath[AppRoutes.TECH_SUPPORT])}
+            />
+            {canSeeBugs && (
+              <MenuRow
+                icon={Bug}
+                label={t("Ошибки")}
+                onClick={() => go(RoutePath[AppRoutes.BUGS_REPORT])}
+              />
+            )}
+            {canSeeGuide && (
+              <MenuRow
+                icon={BookOpen}
+                label={t("Руководство")}
+                onClick={() => go(RoutePath[AppRoutes.GUIDE])}
+              />
+            )}
+          </>
       </nav>
 
       <button

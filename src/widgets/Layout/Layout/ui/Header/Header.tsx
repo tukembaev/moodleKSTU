@@ -1,12 +1,14 @@
-import { BookOpen, Bug, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "shared/components/LanguageSwitcher";
-import { DEPARTMENT_PERMISSION, LMS_BUGS_REPORT_PERMISSION } from "entities/User/lib/permissions";
+import {
+  DEPARTMENT_PERMISSION,
+  LMS_BUGS_REPORT_PERMISSION,
+} from "entities/User/lib/permissions";
 import { useHasPermission } from "entities/User/model/useHasPermission";
 import { useAuth } from "shared/hooks";
 import { AppRoutes, RoutePath } from "shared/config/routeConfig/routePath";
 import { cn } from "shared/lib/utils";
-import { Button } from "shared/shadcn/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,11 +38,20 @@ const Header = () => {
   const isStudent = auth.isStudent;
   const { hasAccess: canSeeWorkload } = useHasPermission(DEPARTMENT_PERMISSION);
   const { hasAccess: canSeeBugs } = useHasPermission(LMS_BUGS_REPORT_PERMISSION);
+  const canSeeGuide = !isStudent;
   const isReportsActive = [
     RoutePath[AppRoutes.WORKLOAD],
     RoutePath[AppRoutes.ANTIPLAGIAT],
     RoutePath[AppRoutes.VKR_REPORT],
   ].some((path) => location.pathname.startsWith(path));
+  const isHelpActive = [
+    RoutePath[AppRoutes.TECH_SUPPORT],
+    RoutePath[AppRoutes.BUGS_REPORT],
+    RoutePath[AppRoutes.GUIDE],
+  ].some((path) => location.pathname.startsWith(path));
+  const isTestingActive =
+    location.pathname.includes(RoutePath[AppRoutes.TEST]) ||
+    location.pathname.includes(RoutePath[AppRoutes.QUESTION_BANK]);
 
   if (!auth.isAuthenticated) {
     return null;
@@ -64,31 +75,13 @@ const Header = () => {
             >
               {t("Мои курсы")}
             </NavLink>
-            <NavLink
-              to={RoutePath[AppRoutes.TECH_SUPPORT]}
-              className={({ isActive }) => navLinkClass(isActive)}
-            >
-              {t("Техподдержка")}
-            </NavLink>
             {!isStudent && (
               <>
                 <NavLink
                   to={RoutePath[AppRoutes.TEST]}
-                  className={navLinkClass(
-                    location.pathname.includes(RoutePath[AppRoutes.TEST])
-                  )}
+                  className={navLinkClass(isTestingActive)}
                 >
                   {t("Тестирование")}
-                </NavLink>
-                <NavLink
-                  to={RoutePath[AppRoutes.QUESTION_BANK]}
-                  className={navLinkClass(
-                    location.pathname.includes(
-                      RoutePath[AppRoutes.QUESTION_BANK]
-                    )
-                  )}
-                >
-                  {t("Коллекция вопросов")}
                 </NavLink>
                 {canSeeWorkload && (
                   <DropdownMenu>
@@ -143,37 +136,61 @@ const Header = () => {
                 )}
               </>
             )}
-            {canSeeBugs && (
-              <NavLink
-                to={RoutePath[AppRoutes.BUGS_REPORT]}
-                className={({ isActive }) => navLinkClass(isActive)}
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <Bug className="size-3.5" />
-                  {t("Ошибки")}
-                </span>
-              </NavLink>
-            )}
+            <DropdownMenu>
+                <DropdownMenuTrigger
+                  className={cn(
+                    navLinkClass(isHelpActive),
+                    "inline-flex items-center gap-1"
+                  )}
+                >
+                  {t("Помощь")}
+                  <ChevronDown className="size-3.5 opacity-70" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="min-w-44">
+                  <DropdownMenuItem asChild>
+                    <Link
+                      to={RoutePath[AppRoutes.TECH_SUPPORT]}
+                      className={reportItemClass(
+                        location.pathname.startsWith(
+                          RoutePath[AppRoutes.TECH_SUPPORT]
+                        )
+                      )}
+                    >
+                      {t("Техподдержка")}
+                    </Link>
+                  </DropdownMenuItem>
+                  {canSeeBugs && (
+                    <DropdownMenuItem asChild>
+                      <Link
+                        to={RoutePath[AppRoutes.BUGS_REPORT]}
+                        className={reportItemClass(
+                          location.pathname.startsWith(
+                            RoutePath[AppRoutes.BUGS_REPORT]
+                          )
+                        )}
+                      >
+                        {t("Ошибки")}
+                      </Link>
+                    </DropdownMenuItem>
+                  )}
+                  {canSeeGuide && (
+                    <DropdownMenuItem asChild>
+                      <Link
+                        to={RoutePath[AppRoutes.GUIDE]}
+                        className={reportItemClass(
+                          location.pathname.startsWith(RoutePath[AppRoutes.GUIDE])
+                        )}
+                      >
+                        {t("Руководство")}
+                      </Link>
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
           </nav>
         </div>
 
         <div className="flex items-center gap-1">
-          {!isStudent && (
-            <Button
-              variant="ghost"
-              className={cn(
-                "gap-2",
-                location.pathname.startsWith(RoutePath[AppRoutes.GUIDE]) &&
-                  "bg-accent text-accent-foreground"
-              )}
-              asChild
-            >
-              <Link to={RoutePath[AppRoutes.GUIDE]}>
-                <BookOpen className="size-4" />
-                {t("Руководство")}
-              </Link>
-            </Button>
-          )}
           <HeaderSearch />
           <HeaderNotifications />
           <LanguageSwitcher />

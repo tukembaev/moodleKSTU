@@ -7,18 +7,14 @@ import { SearchBar } from "./search";
 
 const getGlobalSearchData = async (search: string): Promise<SearchBar> => {
   const isAuthed = hasAuthSession(getStoredUser());
-
-  if (!isAuthed) {
-    const response = await axios.get(
-      `${API_URL}v1/global-search?search=${search}`,
-      { withCredentials: true }
-    );
-    return response.data;
-  }
-
-  const response = await $api_base_edu.get(
-    `v1/global-search/?search=${search}`
-  );
+  const url = isAuthed
+    ? "v1/global-search/"
+    : `${API_URL}v1/global-search/`;
+  const client = isAuthed ? $api_base_edu : axios;
+  const response = await client.get<SearchBar>(url, {
+    params: { search },
+    withCredentials: true,
+  });
   return response.data;
 };
 

@@ -1,4 +1,5 @@
 import { BankList } from "entities/QuestionBank";
+import { TestingSectionTabs } from "pages/TestingPage/ui/TestingSectionTabs";
 import { useTranslation } from "react-i18next";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "shared/hooks";
@@ -19,7 +20,8 @@ const QuestionBankPage = () => {
     <div>
       {!isBankDetail ? (
         <div className="flex flex-col">
-          <h2 className="text-4xl font-semibold tracking-tight text-left sm:text-5xl">
+          <TestingSectionTabs />
+          <h2 className="mt-4 text-4xl font-semibold tracking-tight text-left sm:text-5xl">
             {t("Коллекции вопросов")}
           </h2>
           <p className="mt-1.5 text-lg text-muted-foreground">
