@@ -1,0 +1,43 @@
+name: Deploy dev to lms.kstu.kg
+
+on:
+  push:
+    branches:
+      - dev
+
+concurrency:
+  group: deploy-lms-dev
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Upload dist to the server
+        uses: easingthemes/ssh-deploy@v5.1.0
+        with:
+          SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          REMOTE_HOST: 178.217.174.176
+          REMOTE_USER: lms_kstu
+          REMOTE_PORT: 54182
+          SOURCE: dist/
+          TARGET: ${{ secrets.DEPLOY_PATH }}
+          # --delete убирает старые hashed-файлы из assets/.
+          # DEPLOY_PATH должен указывать только на каталог фронта.
+          ARGS: -avz --delete
+          EXCLUDE: ".git/, .github/"
