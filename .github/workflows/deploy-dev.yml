@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -28,16 +28,42 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Upload dist to the server
-        uses: easingthemes/ssh-deploy@v5.1.0
+      - name: Save dist
+        uses: actions/upload-artifact@v4
         with:
-          SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          REMOTE_HOST: 178.217.174.176
-          REMOTE_USER: lms_kstu
-          REMOTE_PORT: 54182
-          SOURCE: dist/
-          TARGET: ${{ secrets.DEPLOY_PATH }}
-          # --delete убирает старые hashed-файлы из assets/.
-          # DEPLOY_PATH должен указывать только на каталог фронта.
-          ARGS: -avz --delete
-          EXCLUDE: ".git/, .github/"
+          name: dist
+          path: dist
+          retention-days: 1
+
+  deploy:
+    needs: build
+    runs-on: self-hosted
+    steps:
+      - name: Download dist
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - name: Copy dist into the site directory
+        env:
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          case "$DEPLOY_PATH" in
+            ""|"/"|"/home"|"/var"|"/usr"|"/etc")
+              echo "DEPLOY_PATH is empty or too broad. Set it to the site folder only."
+              exit 1
+              ;;
+          esac
+          if [ ! -d "$DEPLOY_PATH" ]; then
+            echo "DEPLOY_PATH is not a directory on this server."
+            exit 1
+          fi
+          if ! command -v rsync >/dev/null 2>&1; then
+            echo "rsync is not installed on the server."
+            exit 1
+          fi
+          rsync -a --delete \
+            --exclude '.htaccess' \
+            --exclude '.well-known' \
+            dist/ "$DEPLOY_PATH"/
