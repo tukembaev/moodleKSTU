@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { Button } from "shared/shadcn/ui/button";
 import { LuCloudUpload } from "react-icons/lu";
 import { Card } from "shared/shadcn/ui/card";
@@ -12,6 +13,7 @@ import { AddThemeTestFields } from "./add-theme-test-fields";
 import { AddThemeRegularFields } from "./add-theme-regular-fields";
 import { AddThemeLockedCheckbox } from "./add-theme-locked-checkbox";
 import { useHasAntiplagiatPermission } from "entities/User";
+import { THEME_TITLE_MAX_LENGTH } from "./add-theme-constants";
 
 const Add_Theme = () => {
   const { t } = useTranslation();
@@ -30,7 +32,6 @@ const Add_Theme = () => {
     isAutoFilled,
     userTests,
     onTitleEdited,
-    onDescriptionEdited,
     resolveThemeText,
   } = useAddThemeForm();
 
@@ -47,12 +48,18 @@ const Add_Theme = () => {
       });
     } else {
       const text = resolveThemeText(data);
+      const title = text.title?.trim() ?? "";
+
+      if (title.length > THEME_TITLE_MAX_LENGTH) {
+        toast.warning(t("Название темы слишком большое, сократите его"));
+        return;
+      }
 
       if (canReceivePoints) {
         const mode = data.grading_mode;
         add_theme({
           ...data,
-          title: text.title,
+          title,
           description: text.description,
           description_is_custom: text.descriptionIsCustom,
           grading_mode: mode,
@@ -63,7 +70,7 @@ const Add_Theme = () => {
       } else {
         add_theme({
           ...data,
-          title: text.title,
+          title,
           description: text.description,
           description_is_custom: text.descriptionIsCustom,
           grading_mode: "none",
@@ -105,7 +112,6 @@ const Add_Theme = () => {
               setValue={setValue}
               watch={watch}
               onTitleEdited={onTitleEdited}
-              onDescriptionEdited={onDescriptionEdited}
             />
           )}
 

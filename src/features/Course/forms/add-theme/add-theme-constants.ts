@@ -190,6 +190,8 @@ export const getDefaultThemeDescription = (typeLabel?: string | null): string =>
 
 export const PREFILLED_THEME_KEYS = DESCRIPTION_THEME_KEYS;
 
+export const THEME_TITLE_MAX_LENGTH = 60;
+
 const NUMBERED_THEME_TITLES: Record<(typeof DESCRIPTION_THEME_KEYS)[number], string> = {
   lc: "Лекционное занятие # {{n}}",
   pr: "Практическое занятие # {{n}}",

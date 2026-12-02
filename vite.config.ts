@@ -60,6 +60,45 @@ const localProxy =
       }
     : undefined;
 
+/**
+ * Production (nginx / Django static) often has no MIME mapping for `.mjs`
+ * and answers with application/octet-stream. Chrome then refuses to run
+ * the pdf.js module worker ("Setting up fake worker"). `.js` is already
+ * served as JavaScript, same as the rest of the bundle.
+ */
+function pdfWorkerAsJavaScript(): Plugin {
+  return {
+    name: "pdf-worker-javascript-mime",
+    generateBundle(_options, bundle) {
+      const renames: Array<[string, string]> = []
+      for (const [fileName, item] of Object.entries(bundle)) {
+        if (item.type !== "asset" || !/pdf\.worker.+\.mjs$/.test(fileName)) continue
+        const next = fileName.replace(/\.mjs$/, ".js")
+        item.fileName = next
+        renames.push([fileName, next])
+      }
+      for (const [from, to] of renames) {
+        const item = bundle[from]
+        delete bundle[from]
+        bundle[to] = item
+      }
+      if (!renames.length) return
+      for (const item of Object.values(bundle)) {
+        if (item.type !== "chunk") continue
+        let code = item.code
+        for (const [from, to] of renames) {
+          const fromBase = from.split("/").pop()
+          const toBase = to.split("/").pop()
+          if (fromBase && toBase && fromBase !== toBase) {
+            code = code.split(fromBase).join(toBase)
+          }
+        }
+        item.code = code
+      }
+    },
+  }
+}
+
 function h5pAssetType(filePath: string) {
   if (filePath.endsWith(".js")) return "text/javascript"
   if (filePath.endsWith(".css")) return "text/css"
@@ -123,6 +162,7 @@ export default defineConfig({
     react(), // Fast Refresh включен по умолчанию для лучшего HMR
     tailwindcss(),
     h5pPlayerAssetsPlugin(),
+    pdfWorkerAsJavaScript(),
     
     // basicSsl() // Отключено - используем ngrok для HTTPS
   ],
@@ -140,19 +180,26 @@ export default defineConfig({
     }
   },
   resolve: {
-    alias: {
-      'app': path.resolve("./src/app/"),
-      'entities': path.resolve("./src/entities/"),
-      'features': path.resolve("./src/features/"),
-      'pages': path.resolve("./src/pages/"),
-      'shared': path.resolve("./src/shared/"),
-      'widgets': path.resolve("./src/widgets/"),
-      '@': path.resolve("./src/@/"),
-      'lib': path.resolve("./src/lib"),
-    }
+    alias: [
+      // Exact match only. A string alias would also rewrite
+      // pdfjs-dist/legacy/build/pdf.worker.min.mjs and break the worker.
+      {
+        find: /^pdfjs-dist$/,
+        replacement: path.resolve("./node_modules/pdfjs-dist/legacy/build/pdf.mjs"),
+      },
+      { find: "app", replacement: path.resolve("./src/app/") },
+      { find: "entities", replacement: path.resolve("./src/entities/") },
+      { find: "features", replacement: path.resolve("./src/features/") },
+      { find: "pages", replacement: path.resolve("./src/pages/") },
+      { find: "shared", replacement: path.resolve("./src/shared/") },
+      { find: "widgets", replacement: path.resolve("./src/widgets/") },
+      { find: "@", replacement: path.resolve("./src/@/") },
+      { find: "lib", replacement: path.resolve("./src/lib") },
+    ],
   },
   // Оптимизация зависимостей для dev режима
   optimizeDeps: {
+    exclude: ["pdfjs-dist"],
     include: [
       'react',
       'react-dom',
@@ -168,6 +215,13 @@ export default defineConfig({
     modulePreload: false,
     rollupOptions: {
       output: {
+        assetFileNames(assetInfo) {
+          const sourceName = assetInfo.names?.[0] ?? assetInfo.name ?? ""
+          if (sourceName.includes("pdf.worker") && sourceName.endsWith(".mjs")) {
+            return "assets/[name]-[hash].js"
+          }
+          return "assets/[name]-[hash][extname]"
+        },
         manualChunks: {
           react: ['react', 'react-dom'],
           'react-router': ['react-router-dom'],

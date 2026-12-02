@@ -44,6 +44,10 @@ export function isPdfExt(extension: string) {
   return extension === "pdf";
 }
 
+export function isDocxExt(extension: string) {
+  return extension === "docx";
+}
+
 export const PRESENTATION_EXT = ["ppt", "pptx"];
 export const H5P_EXT = ["h5p", "hp5"];
 

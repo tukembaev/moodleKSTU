@@ -43,6 +43,7 @@
     "clsx": "^2.1.1",
     "cmdk": "^1.0.4",
     "date-fns": "^3.6.0",
+    "docx-preview": "^0.4.1",
     "dompurify": "^3.4.17",
     "embla-carousel-react": "^8.5.2",
     "h5p-standalone": "^3.8.2",

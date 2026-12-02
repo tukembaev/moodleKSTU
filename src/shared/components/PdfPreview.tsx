@@ -16,7 +16,13 @@ import "react-pdf/dist/Page/TextLayer.css";
 import { Button } from "shared/shadcn/ui/button";
 import { Card, CardContent } from "shared/shadcn/ui/card";
 
-pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+// Modern pdf.js calls URL.parse, which Chrome < 126 and Safari < 18 do not have.
+// The legacy build polyfills that API. Keep the worker on the same build:
+// a worker loaded from the page cannot see a polyfill installed on window.
+pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+  "pdfjs-dist/legacy/build/pdf.worker.min.mjs",
+  import.meta.url,
+).toString();
 
 interface PdfViewerProps {
   url: string;

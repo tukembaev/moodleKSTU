@@ -25,7 +25,6 @@ interface AddThemeRegularFieldsProps {
   setValue: UseFormSetValue<CreateThemePayload>;
   watch: UseFormWatch<CreateThemePayload>;
   onTitleEdited?: (value: string) => void;
-  onDescriptionEdited?: (value: string) => void;
 }
 
 export const AddThemeRegularFields = ({
@@ -37,7 +36,6 @@ export const AddThemeRegularFields = ({
   setValue,
   watch,
   onTitleEdited,
-  onDescriptionEdited,
 }: AddThemeRegularFieldsProps) => {
   const { t } = useTranslation();
   const gradingMode = watch("grading_mode");
@@ -47,7 +45,6 @@ export const AddThemeRegularFields = ({
   }
 
   const titleField = register("title");
-  const descriptionField = register("description");
 
   return (
     <>
@@ -100,21 +97,6 @@ export const AddThemeRegularFields = ({
           onChange={(event) => {
             titleField.onChange(event);
             onTitleEdited?.(event.target.value);
-          }}
-        />
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <FieldLabel htmlFor="description">{t("Описание")}</FieldLabel>
-        <Textarea
-          placeholder={t("Введите описание")}
-          className="resize-none break-words w-full max-w-full"
-          style={{ wordBreak: "break-word", overflowWrap: "break-word" }}
-          {...descriptionField}
-          rows={4}
-          onChange={(event) => {
-            descriptionField.onChange(event);
-            onDescriptionEdited?.(event.target.value);
           }}
         />
       </div>

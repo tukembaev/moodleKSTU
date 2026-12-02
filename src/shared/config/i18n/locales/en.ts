@@ -713,6 +713,7 @@ export const en: Record<string, string> = {
   "Название обязательно": "Title is required",
   "Название темы": "Topic title",
   "Название темы обязательно": "Topic title is required",
+  "Название темы слишком большое, сократите его": "The topic title is too long, please shorten it",
   "Название теста": "Test title",
   "Написать замечание...": "Write a remark...",
   "Написать новое замечание...": "Write a new remark...",
@@ -1569,5 +1570,6 @@ export const en: Record<string, string> = {
   "Сервер вернул отчет в неожиданном формате":
     "The server returned the report in an unexpected format",
   "Не удалось скачать PDF": "Could not download the PDF",
+  "Не удалось скачать файл": "Could not download the file",
   "Готовим PDF...": "Preparing PDF...",
 };

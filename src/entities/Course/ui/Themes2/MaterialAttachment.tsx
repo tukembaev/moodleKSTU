@@ -1,6 +1,8 @@
 import { CourseMaterials } from "entities/Course/model/types/course";
 import { isTextMaterial } from "entities/Course/lib/textMaterial";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import i18n from "shared/config/i18n/i18n";
 import {
   DownloadIcon,
   ExternalLinkIcon,
@@ -12,12 +14,14 @@ import { RichTextView, UseConfirmationDialog, UseTooltip } from "shared/componen
 import { FormQuery } from "shared/config/formConfig/formQuery";
 import { useForm } from "shared/hooks";
 import { DocumentPreview, type DocumentPreviewKind } from "shared/components/DocumentPreview";
+import { downloadRemoteFile } from "shared/lib/downloadFile";
 import ImagePreview from "shared/components/ImagePreview";
 import PdfViewer from "shared/components/PdfPreview";
 import {
   getExtension,
   getFileKindIcon,
   getYouTubeId,
+  isDocxExt,
   isH5pExt,
   isImageExt,
   isPdfExt,
@@ -43,7 +47,13 @@ import {
   DialogTrigger,
 } from "shared/shadcn/ui/dialog";
 
-function downloadUrl(url: string, fileName?: string) {
+function downloadUrl(url: string, fileName?: string, extension?: string) {
+  if (extension && isDocxExt(extension)) {
+    void downloadRemoteFile(url, fileName || "file.docx").catch(() =>
+      toast.error(i18n.t("Не удалось скачать файл"))
+    );
+    return;
+  }
   const link = document.createElement("a");
   link.href = url;
   if (fileName) link.download = fileName;
@@ -88,7 +98,9 @@ export function MaterialAttachment({
           ? "pptx"
           : isSpreadsheetFileExt(extension)
             ? "excel"
-            : null;
+            : isDocxExt(extension)
+              ? "docx"
+              : null;
   const FileKindIcon = getFileKindIcon(extension);
 
   const typeLabel = isUrl
@@ -258,7 +270,9 @@ export function MaterialAttachment({
     <AttachmentActions>
       <AttachmentAction
         aria-label={t("Скачать {{name}}", { name: sourceName })}
-        onClick={() => downloadUrl(fileSource, material.file_name || undefined)}
+        onClick={() =>
+          downloadUrl(fileSource, material.file_name || sourceName, extension)
+        }
       >
         <DownloadIcon />
       </AttachmentAction>
@@ -357,9 +371,16 @@ export function MaterialAttachment({
       {media}
       {content}
       {actions}
-      <AttachmentTrigger asChild aria-label={t("Скачать {{name}}", { name: sourceName })}>
-        <a href={fileSource} download={material.file_name || undefined} />
-      </AttachmentTrigger>
+      {isDocxExt(extension) ? (
+        <AttachmentTrigger
+          aria-label={t("Скачать {{name}}", { name: sourceName })}
+          onClick={() => downloadUrl(fileSource, material.file_name || sourceName, extension)}
+        />
+      ) : (
+        <AttachmentTrigger asChild aria-label={t("Скачать {{name}}", { name: sourceName })}>
+          <a href={fileSource} download={material.file_name || undefined} />
+        </AttachmentTrigger>
+      )}
     </Attachment>
   );
 }

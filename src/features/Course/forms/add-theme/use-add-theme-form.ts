@@ -24,7 +24,6 @@ export const useAddThemeForm = () => {
   const { t } = useTranslation();
   const [selectedType, setSelectedType] = useState<string>("");
   const titleTouched = useRef(false);
-  const descriptionTouched = useRef(false);
   const formCourseId = useFormParam("id");
   const storedCourseId = useCourseId();
   const courseId = formCourseId || storedCourseId;
@@ -84,14 +83,12 @@ export const useAddThemeForm = () => {
         setValue("title", nextTitle, { shouldDirty: false, shouldValidate: false });
       }
     }
-    if (!descriptionTouched.current) {
-      const nextDescription = descriptionFor(typeLabel);
-      if (getValues("description") !== nextDescription) {
-        setValue("description", nextDescription, {
-          shouldDirty: false,
-          shouldValidate: false,
-        });
-      }
+    const nextDescription = descriptionFor(typeLabel);
+    if (getValues("description") !== nextDescription) {
+      setValue("description", nextDescription, {
+        shouldDirty: false,
+        shouldValidate: false,
+      });
     }
   };
 
@@ -160,7 +157,6 @@ export const useAddThemeForm = () => {
     if (!typeParam || typeParam === "type_less") return;
     const nextType = resolveThemeTypeLabel(typeParam);
     titleTouched.current = false;
-    descriptionTouched.current = false;
     setSelectedType(nextType);
     setValue("type_less", nextType, { shouldValidate: true });
     applyTypeDefaults(nextType, false);
@@ -182,7 +178,6 @@ export const useAddThemeForm = () => {
   const handleTypeChange = (value: string) => {
     const wasGradable = isGradableThemeType(selectedType);
     titleTouched.current = false;
-    descriptionTouched.current = false;
     setSelectedType(value);
     setValue("type_less", value, { shouldValidate: true });
     clearErrors();
@@ -194,11 +189,6 @@ export const useAddThemeForm = () => {
     titleTouched.current = value.trim() !== titleFor(selectedType);
   };
 
-  const onDescriptionEdited = (value: string) => {
-    if (!isPrefilledThemeType(selectedType)) return;
-    descriptionTouched.current = value.trim() !== descriptionFor(selectedType);
-  };
-
   const resolveThemeText = (data: CreateThemePayload) => {
     if (!isPrefilledThemeType(selectedType)) {
       return {
@@ -207,12 +197,10 @@ export const useAddThemeForm = () => {
         descriptionIsCustom: false,
       };
     }
-    const templateDescription = descriptionFor(selectedType);
-    const description = data.description?.trim() || templateDescription;
     return {
       title: data.title?.trim() || titleFor(selectedType),
-      description,
-      descriptionIsCustom: description !== templateDescription,
+      description: descriptionFor(selectedType),
+      descriptionIsCustom: false,
     };
   };
 
@@ -258,7 +246,6 @@ export const useAddThemeForm = () => {
     isAutoFilled,
     userTests,
     onTitleEdited,
-    onDescriptionEdited,
     resolveThemeText,
   };
 };

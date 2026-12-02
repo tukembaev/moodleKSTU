@@ -4,11 +4,13 @@ import { useTranslation } from "react-i18next";
 import axios from "axios";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { LuCheckCheck, LuDownload } from "react-icons/lu";
+import { LuCheckCheck, LuDownload, LuTrash2 } from "react-icons/lu";
 import { toast } from "sonner";
 import { apiErrorDetailAsync } from "entities/Course/lib/apiErrorDetail";
 import { courseQueries } from "entities/Course/model/services/courseQueryFactory";
 import { exportCoursePerformance } from "entities/Course/model/services/courseAPI";
+import type { TablePerfomance } from "entities/Course/model/types/course";
+import { UseConfirmationDialog } from "shared/components";
 import { useAuth } from "shared/hooks";
 import { fallbackSpreadsheetFileName } from "shared/lib/downloadFile";
 import { useCourseId } from "shared/lib/navigation/hidden-ids";
@@ -27,6 +29,41 @@ import {
 import StudentDetailDialog from "./StudentCourseDetail";
 import { studentAvatarSrc, studentInitials } from "./studentAvatar";
 
+const RemoveStudentFromCourseButton = ({
+  student,
+  courseId,
+  isPending,
+  onRemove,
+}: {
+  student: TablePerfomance;
+  courseId: string;
+  isPending: boolean;
+  onRemove: (student: TablePerfomance) => void;
+}) => {
+  const { t } = useTranslation();
+  const name = `${student.first_name} ${student.last_name}`.trim();
+  return (
+    <UseConfirmationDialog
+      title={t("Удалить студента с курса?")}
+      description={t("{{name}} будет исключён из курса. Это действие нельзя отменить.", { name })}
+      onConfirm={() => onRemove(student)}
+      trigger={
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className="size-7 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive opacity-100 pointer-events-auto [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:pointer-events-auto [@media(hover:hover)]:focus-visible:opacity-100"
+          disabled={isPending || !courseId}
+          onClick={(event) => event.stopPropagation()}
+          aria-label={t("Удалить из курса")}
+        >
+          <LuTrash2 />
+        </Button>
+      }
+    />
+  );
+};
+
 const CourseResultTable = () => {
   const { t } = useTranslation();
   const id = useCourseId();
@@ -41,6 +78,9 @@ const CourseResultTable = () => {
 
   const canExport =
     Boolean(id) && isAuthenticated && !isStudent && !exportForbidden;
+
+  const { mutate: removeStudent, isPending: isRemovePending } =
+    courseQueries.remove_student();
 
   const exportMutation = useMutation({
     mutationFn: () =>
@@ -88,12 +128,12 @@ const CourseResultTable = () => {
           <Table>
             <TableHeader className="bg-muted">
               <TableRow className="hover:bg-transparent">
-                <TableHead className="min-w-[200px] sm:w-[300px]">{t("Имя студента")}</TableHead>
-                <TableHead className="min-w-[80px] sm:w-[100px]">{t("Группа")}</TableHead>
-                <TableHead className="min-w-[120px] sm:w-[150px]">{t("Баллы за задания")}</TableHead>
-                <TableHead className="min-w-[120px] sm:w-[150px]">{t("Баллы за тесты")}</TableHead>
-                <TableHead className="min-w-[80px] sm:w-[100px]">{t("Итого")}</TableHead>
-                <TableHead className="min-w-[60px]" />
+                <TableHead className="w-full min-w-[12rem]">{t("Имя студента")}</TableHead>
+                <TableHead className="w-0 whitespace-nowrap text-center">{t("Группа")}</TableHead>
+                <TableHead className="w-0 whitespace-nowrap text-center">{t("Баллы за задания")}</TableHead>
+                <TableHead className="w-0 whitespace-nowrap text-center">{t("Баллы за тесты")}</TableHead>
+                <TableHead className="w-0 whitespace-nowrap text-center">{t("Итого")}</TableHead>
+                <TableHead className="w-0" />
               </TableRow>
             </TableHeader>
 
@@ -157,7 +197,7 @@ const CourseResultTable = () => {
         {rows.map(({ student, themesPoints, themesMaxPoints, testsPoints, testsMaxPoints }) => (
           <div
             key={student.id}
-            className="flex items-center gap-2 rounded-lg border bg-card px-2.5 py-2"
+            className="group flex items-center gap-2 rounded-lg border bg-card px-2.5 py-2"
           >
             <Avatar className="h-8 w-8 shrink-0">
               <AvatarImage
@@ -173,6 +213,15 @@ const CourseResultTable = () => {
                 <p className="truncate text-sm font-medium leading-tight">
                   {`${student.first_name} ${student.last_name}`}
                 </p>
+                <RemoveStudentFromCourseButton
+                  student={student}
+                  courseId={id || ""}
+                  isPending={isRemovePending}
+                  onRemove={(item) => {
+                    if (!id) return;
+                    removeStudent({ courseId: id, studentId: item.id });
+                  }}
+                />
                 {student.is_end && (
                   <Badge
                     variant="outline"
@@ -204,20 +253,20 @@ const CourseResultTable = () => {
         <Table>
           <TableHeader className="bg-muted">
             <TableRow className="hover:bg-transparent">
-              <TableHead className="min-w-[200px] sm:w-[300px]">{t("Имя студента")}</TableHead>
-              <TableHead className="min-w-[80px] sm:w-[100px]">{t("Группа")}</TableHead>
-              <TableHead className="min-w-[120px] sm:w-[150px]">{t("Баллы за задания")}</TableHead>
-              <TableHead className="min-w-[120px] sm:w-[150px]">{t("Баллы за тесты")}</TableHead>
-              <TableHead className="min-w-[80px] sm:w-[100px]">{t("Итого")}</TableHead>
-              <TableHead className="min-w-[60px]" />
+              <TableHead className="w-full min-w-[12rem]">{t("Имя студента")}</TableHead>
+              <TableHead className="w-0 whitespace-nowrap text-center">{t("Группа")}</TableHead>
+              <TableHead className="w-0 whitespace-nowrap text-center">{t("Баллы за задания")}</TableHead>
+              <TableHead className="w-0 whitespace-nowrap text-center">{t("Баллы за тесты")}</TableHead>
+              <TableHead className="w-0 whitespace-nowrap text-center">{t("Итого")}</TableHead>
+              <TableHead className="w-0" />
             </TableRow>
           </TableHeader>
 
           <TableBody>
             {rows.map(({ student, themesPoints, themesMaxPoints, testsPoints, testsMaxPoints }) => {
               return (
-                <TableRow key={student.id}>
-                  <TableCell className="font-medium">
+                <TableRow key={student.id} className="group">
+                  <TableCell className="w-full font-medium">
                     <div className="flex items-center gap-2 sm:gap-3">
                       <Avatar className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
                         <AvatarImage
@@ -229,7 +278,18 @@ const CourseResultTable = () => {
                         </AvatarFallback>
                       </Avatar>
                       <div className="min-w-0">
-                        <p className="text-sm sm:text-base truncate">{`${student.first_name} ${student.last_name}`}</p>
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <p className="truncate text-sm sm:text-base">{`${student.first_name} ${student.last_name}`}</p>
+                          <RemoveStudentFromCourseButton
+                            student={student}
+                            courseId={id || ""}
+                            isPending={isRemovePending}
+                            onRemove={(item) => {
+                              if (!id) return;
+                              removeStudent({ courseId: id, studentId: item.id });
+                            }}
+                          />
+                        </div>
                         {student.is_end && (
                           <Badge
                             variant="outline"
@@ -242,24 +302,24 @@ const CourseResultTable = () => {
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell className="text-sm sm:text-base">{student.group || '—'}</TableCell>
-                  <TableCell>
+                  <TableCell className="w-0 whitespace-nowrap text-center text-sm sm:text-base">{student.group || '—'}</TableCell>
+                  <TableCell className="w-0 whitespace-nowrap text-center">
                     <Badge variant="secondary" className="font-semibold text-xs sm:text-sm">
                       {themesPoints} / {themesMaxPoints}
                     </Badge>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="w-0 whitespace-nowrap text-center">
                     <Badge variant="secondary" className="font-semibold text-xs sm:text-sm">
                       {testsPoints} / {testsMaxPoints}
                     </Badge>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="w-0 whitespace-nowrap text-center">
                     <Badge className="font-semibold text-xs sm:text-sm">
                       {themesPoints + testsPoints} / {student.max_points_course}
                     </Badge>
                   </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1 sm:gap-2">
+                  <TableCell className="w-0 whitespace-nowrap text-center">
+                    <div className="flex items-center justify-center gap-1 sm:gap-2">
                       <StudentDetailDialog student={student} />
                     </div>
                   </TableCell>

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { downloadRemoteFile } from "shared/lib/downloadFile";
 import { Button } from "shared/shadcn/ui/button";
 import { dropH5pSession, ensureH5pPreviewController, putH5pSession } from "shared/lib/h5p/h5pPreviewWorker";
 
-export type DocumentPreviewKind = "pptx" | "excel" | "h5p";
+export type DocumentPreviewKind = "pptx" | "excel" | "h5p" | "docx";
 
 async function fetchFileBuffer(url: string): Promise<ArrayBuffer> {
   const response = await fetch(url, { credentials: "include" });
@@ -53,13 +55,21 @@ function PreviewFallback({
   message: string;
 }) {
   const { t } = useTranslation();
+  const [pending, setPending] = useState(false);
   return (
     <div className="flex h-full min-h-[240px] flex-col items-center justify-center gap-3 px-6 text-center">
       <p className="text-sm text-muted-foreground">{message}</p>
-      <Button asChild>
-        <a href={url} download={fileName}>
-          {t("Скачать файл")}
-        </a>
+      <Button
+        type="button"
+        disabled={pending}
+        onClick={() => {
+          setPending(true);
+          downloadRemoteFile(url, fileName)
+            .catch(() => toast.error(t("Не удалось скачать файл")))
+            .finally(() => setPending(false));
+        }}
+      >
+        {t("Скачать файл")}
       </Button>
     </div>
   );
@@ -84,7 +94,76 @@ export function DocumentPreview({
 }) {
   if (kind === "h5p") return <H5pPreview url={url} fileName={fileName} />;
   if (kind === "excel") return <ExcelPreview url={url} fileName={fileName} />;
+  if (kind === "docx") return <DocxPreview url={url} fileName={fileName} />;
   return <PptxPreview url={url} fileName={fileName} />;
+}
+
+async function fetchDocxBuffer(url: string) {
+  try {
+    const response = await fetch(url);
+    if (response.ok) return response.arrayBuffer();
+  } catch {
+    // Presigned storage URLs often reject credentialed CORS.
+  }
+  return fetchFileBuffer(url);
+}
+
+function DocxPreview({ url, fileName }: { url: string; fileName: string }) {
+  const { t } = useTranslation();
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    let cancelled = false;
+
+    const run = async () => {
+      try {
+        const [{ renderAsync }, buffer] = await Promise.all([
+          import("docx-preview"),
+          fetchDocxBuffer(url),
+        ]);
+        if (cancelled || !hostRef.current) return;
+        hostRef.current.replaceChildren();
+        await renderAsync(buffer, hostRef.current, hostRef.current, {
+          className: "docx",
+          inWrapper: true,
+          breakPages: true,
+        });
+        if (!cancelled) setState("ready");
+      } catch {
+        if (!cancelled) setState("error");
+      }
+    };
+
+    void run();
+    return () => {
+      cancelled = true;
+      host.replaceChildren();
+    };
+  }, [url]);
+
+  if (state === "error") {
+    return (
+      <PreviewFallback
+        url={url}
+        fileName={fileName}
+        message={t("Не удалось открыть предпросмотр")}
+      />
+    );
+  }
+
+  return (
+    <div className="relative h-full min-h-[70vh] w-full overflow-auto bg-muted/40">
+      {state === "loading" && (
+        <div className="absolute inset-0 z-10 bg-background">
+          <PreviewStatus label={t("Открываем предпросмотр...")} />
+        </div>
+      )}
+      <div ref={hostRef} className="min-h-[70vh] w-full [&_.docx-wrapper]:bg-transparent [&_.docx-wrapper]:p-4" />
+    </div>
+  );
 }
 
 function PptxPreview({ url, fileName }: { url: string; fileName: string }) {

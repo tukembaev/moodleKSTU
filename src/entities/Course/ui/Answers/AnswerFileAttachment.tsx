@@ -8,7 +8,9 @@ import { DownloadIcon, Trash2Icon } from "lucide-react";
 import { UseConfirmationDialog, UseTooltip } from "shared/components";
 import ImagePreview from "shared/components/ImagePreview";
 import PdfViewer from "shared/components/PdfPreview";
-import { getExtension, getFileKindIcon, isImageExt, isPdfExt } from "shared/lib/fileKind";
+import { DocumentPreview } from "shared/components/DocumentPreview";
+import { downloadRemoteFile } from "shared/lib/downloadFile";
+import { getExtension, getFileKindIcon, isDocxExt, isImageExt, isPdfExt } from "shared/lib/fileKind";
 import {
   Attachment,
   AttachmentAction,
@@ -29,6 +31,7 @@ import {
 import { AntiplagiatBadge } from "entities/Antiplagiat/ui/AntiplagiatBadge";
 import { LuShieldCheck } from "react-icons/lu";
 import { Button } from "shared/shadcn/ui/button";
+import { toast } from "sonner";
 
 function markRead(fileId: string, onRead?: () => void) {
   makeIsRead(fileId).then(() => onRead?.());
@@ -62,6 +65,7 @@ export function AnswerFileAttachment({
   const extension = getExtension(file.file_names);
   const isPdf = isPdfExt(extension);
   const isImage = isImageExt(extension);
+  const isDocx = isDocxExt(extension);
   const FileKindIcon = getFileKindIcon(extension);
 
   const createdLabel = file.created_at
@@ -87,13 +91,33 @@ export function AnswerFileAttachment({
     }
   };
 
+  const downloadFile = () => {
+    handleOpen();
+    if (isDocx) {
+      void downloadRemoteFile(file.file, file.file_names).catch(() =>
+        toast.error(t("Не удалось скачать файл"))
+      );
+      return;
+    }
+    const link = document.createElement("a");
+    link.href = file.file;
+    link.download = file.file_names;
+    link.rel = "noopener noreferrer";
+    link.target = "_blank";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  };
+
   const previewTrigger = (
     <DialogTrigger asChild>
       <AttachmentTrigger
         aria-label={
           isPdf
             ? t("Открыть превью {{name}}", { name: file.file_names })
-            : t("Открыть {{name}}", { name: file.file_names })
+            : isDocx
+              ? t("Открыть превью {{name}}", { name: file.file_names })
+              : t("Открыть {{name}}", { name: file.file_names })
         }
         onClick={handleOpen}
       />
@@ -144,17 +168,7 @@ export function AnswerFileAttachment({
     <AttachmentActions>
       <AttachmentAction
         aria-label={t("Скачать {{name}}", { name: file.file_names })}
-        onClick={() => {
-          handleOpen();
-          const link = document.createElement("a");
-          link.href = file.file;
-          link.download = file.file_names;
-          link.rel = "noopener noreferrer";
-          link.target = "_blank";
-          document.body.appendChild(link);
-          link.click();
-          link.remove();
-        }}
+        onClick={downloadFile}
       >
         <DownloadIcon />
       </AttachmentAction>
@@ -199,6 +213,25 @@ export function AnswerFileAttachment({
           </DialogHeader>
           <div className="min-h-0 flex-1 overflow-hidden px-4 pb-4">
             <PdfViewer url={file.file || ""} inDialog={true} />
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  if (isDocx) {
+    return (
+      <Dialog>
+        <Attachment className={className} state={file.is_read?.is_read ? "done" : "idle"}>
+          {body}
+          {previewTrigger}
+        </Attachment>
+        <DialogContent className="flex h-[96vh] max-h-[96vh] w-[96vw] max-w-[1800px] flex-col overflow-hidden p-0 sm:max-w-[1800px]">
+          <DialogHeader className="shrink-0 px-6 pt-5 pb-2">
+            <DialogTitle>{file.file_names}</DialogTitle>
+          </DialogHeader>
+          <div className="min-h-0 flex-1 overflow-hidden px-4 pb-4">
+            <DocumentPreview url={file.file || ""} fileName={file.file_names} kind="docx" />
           </div>
         </DialogContent>
       </Dialog>

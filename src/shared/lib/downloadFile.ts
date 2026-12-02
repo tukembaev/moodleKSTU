@@ -22,6 +22,12 @@ export function filenameFromContentDisposition(
   return fallback;
 }
 
+export async function downloadRemoteFile(url: string, fileName: string) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("download-failed");
+  saveBlobAsFile(await response.blob(), fileName || "file");
+}
+
 export function saveBlobAsFile(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
