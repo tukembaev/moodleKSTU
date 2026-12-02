@@ -22,7 +22,6 @@ export enum AppRoutes {
   GUIDE = "guide",
   BUGS_REPORT = "bugs_report",
   TECH_SUPPORT = "tech_support",
-  PIPELINE = "pipeline",
   NOT_FOUND = "not_found",
 }
 
@@ -69,7 +68,6 @@ export const RoutePath: Record<AppRoutes | AppSubRoutes, string> = {
   [AppRoutes.GUIDE]: "/guide",
   [AppRoutes.BUGS_REPORT]: "/bugsreport",
   [AppRoutes.TECH_SUPPORT]: "/tech-support",
-  [AppRoutes.PIPELINE]: "/pipeline",
   [AppRoutes.NOT_FOUND]: "*",
 };
 
