@@ -5,14 +5,15 @@ import { getActiveContext, hasAuthSession } from "shared/lib/auth";
 
 export function RequireAuth({ children }: { children: ReactNode }) {
   const location = useLocation();
-  const isLoginPage = location.pathname === "/";
+  const isPublicPage =
+    location.pathname === "/" || location.pathname === "/pipeline";
   const authed = hasAuthSession() && Boolean(getActiveContext());
 
-  if (hasPendingPasswordChange() && !isLoginPage) {
+  if (hasPendingPasswordChange() && !isPublicPage) {
     return <Navigate to="/" replace />;
   }
 
-  if (!authed && !isLoginPage) {
+  if (!authed && !isPublicPage) {
     return <Navigate to="/" replace />;
   }
 

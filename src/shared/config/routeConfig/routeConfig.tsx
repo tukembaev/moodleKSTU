@@ -27,6 +27,7 @@ import { BugsReportPage } from "pages/BugsReportPage";
 import { TodayPage } from "pages/TodayPage";
 import { TeacherGuidePage } from "pages/TeacherGuidePage";
 import { TechSupportPage } from "pages/TechSupportPage";
+import { PipelinePage } from "pages/PipelinePage";
 import {
   AppRoutes,
   AppSubRoutes,
@@ -195,6 +196,11 @@ export const routeConfig: Record<AppRoutes, AppRoutesProps> = {
     path: RoutePath[AppRoutes.BUGS_REPORT],
     element: <BugsReportPage />,
     breadcrumbName: "Ошибки",
+  },
+  [AppRoutes.PIPELINE]: {
+    path: RoutePath[AppRoutes.PIPELINE],
+    element: <PipelinePage />,
+    breadcrumbName: "Pipeline",
   },
   [AppRoutes.NOT_FOUND]: {
     path: RoutePath.not_found,

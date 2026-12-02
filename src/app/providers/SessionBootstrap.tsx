@@ -47,7 +47,11 @@ export function SessionBootstrap({ children }: { children: ReactNode }) {
         return;
       }
 
-      if (hasPendingPasswordChange() && window.location.pathname !== "/") {
+      if (
+        hasPendingPasswordChange() &&
+        window.location.pathname !== "/" &&
+        window.location.pathname !== "/pipeline"
+      ) {
         window.location.replace("/");
         return;
       }
