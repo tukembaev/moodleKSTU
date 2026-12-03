@@ -51,7 +51,7 @@ function fence(value: unknown): string {
   } catch {
     text = String(value);
   }
-  return text.replaceAll("```", "'''");
+  return text.split("```").join("'''");
 }
 
 function stamp(value: string): string {

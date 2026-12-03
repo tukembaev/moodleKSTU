@@ -1605,7 +1605,6 @@ export const en: Record<string, string> = {
   "Тело обрезано, показаны первые 32 КБ": "Body was cut, showing the first 32 KB",
   "Сообщение об ошибке": "Error message",
   "Скачать все ошибки": "Download all errors",
-  "Готовим файл...": "Preparing file...",
   "Не удалось скачать ошибки": "Could not download errors",
   "Выбрать все": "Select all",
   Выбрать: "Select",

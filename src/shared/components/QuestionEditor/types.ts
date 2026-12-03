@@ -85,7 +85,7 @@ export const withStableChoiceKeys = <
   options: T[],
   correctAnswer: QuestionCorrectAnswer,
   type: QuestionType
-): { options: T[]; correctAnswer: QuestionCorrectAnswer } => {
+): { options: Array<T & { selectKey: string }>; correctAnswer: QuestionCorrectAnswer } => {
   const keyed = options.map((option, index) => ({
     ...option,
     selectKey: option.selectKey || option.id || `option-${index}`,
