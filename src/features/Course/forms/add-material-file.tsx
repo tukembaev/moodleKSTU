@@ -24,6 +24,7 @@ import { cn } from "shared/lib/utils";
 type MaterialTab = "file" | "text";
 
 const DEFAULT_MATERIAL_DESCRIPTION = "Учебный материал";
+const MATERIAL_DESCRIPTION_MAX_LENGTH = 500;
 
 type TextMaterialPayload = {
   description: string;
@@ -100,21 +101,27 @@ const Add_Material_file = () => {
 
   const onSubmitFile = async (data: UploadMaterialPayload) => {
     const file = watch("file");
+    const description = watch("description")?.trim() || t(DEFAULT_MATERIAL_DESCRIPTION);
+    if (description.length > MATERIAL_DESCRIPTION_MAX_LENGTH) {
+      toast.warning(t("Описание материала не длиннее 500 символов"));
+      return;
+    }
 
     const formData = new FormData();
+    const url = data.url?.trim() || "";
     if (file?.length) {
       if (!isAllowedCourseMaterialFile(file[0])) {
         toast.error(t("Можно загрузить PDF, изображение, PowerPoint, Excel или H5P."));
         return;
       }
       formData.append("file", file[0]);
+    } else if (url) {
+      formData.append("url", url);
     } else {
-      formData.append("url", data.url || "");
+      toast.warning(t("Добавьте файл или ссылку"));
+      return;
     }
-    formData.append(
-      "description",
-      watch("description")?.trim() || t(DEFAULT_MATERIAL_DESCRIPTION)
-    );
+    formData.append("description", description);
     formData.append("course_detail", data.course_detail);
 
     add_material(formData);
@@ -131,8 +138,13 @@ const Add_Material_file = () => {
       toast.warning(t("Вставьте текст материала"));
       return;
     }
+    const description = data.description.trim() || t(DEFAULT_MATERIAL_DESCRIPTION);
+    if (description.length > MATERIAL_DESCRIPTION_MAX_LENGTH) {
+      toast.warning(t("Описание материала не длиннее 500 символов"));
+      return;
+    }
     const payload = {
-      description: data.description.trim() || t(DEFAULT_MATERIAL_DESCRIPTION),
+      description,
       content,
     };
     if (existing) {
@@ -179,6 +191,7 @@ const Add_Material_file = () => {
                 </FieldLabel>
                 <Input
                   type="text"
+                  maxLength={MATERIAL_DESCRIPTION_MAX_LENGTH}
                   placeholder={t("Введите описание")}
                   {...register("description")}
                 />
@@ -246,6 +259,7 @@ const Add_Material_file = () => {
                 <Input
                   id="text-description"
                   type="text"
+                  maxLength={MATERIAL_DESCRIPTION_MAX_LENGTH}
                   placeholder={t("Введите описание")}
                   {...registerText("description")}
                 />

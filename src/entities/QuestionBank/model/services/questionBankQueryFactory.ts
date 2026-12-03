@@ -123,15 +123,24 @@ const useUpdateQuestion = () => {
       toast.promise(mutationPromise, {
         loading: i18n.t("Обновляем вопрос..."),
         success: i18n.t("Вопрос обновлён"),
+        error: (error) =>
+          i18n.t("Ошибка: {{message}}", {
+            message:
+              error instanceof Error
+                ? error.message
+                : i18n.t("Не удалось обновить вопрос"),
+          }),
       });
       return mutationPromise;
     },
-    onError: (error) => {
-      toast.error(
-        i18n.t("Ошибка: {{message}}", {
-          message: error?.message || i18n.t("Не удалось обновить вопрос"),
-        })
-      );
+    onError: (error, variables) => {
+      if (
+        error instanceof Error &&
+        error.message === i18n.t("Вопрос уже удалён или не найден")
+      ) {
+        queryClient.invalidateQueries({ queryKey: LIST_KEY });
+        queryClient.invalidateQueries({ queryKey: [...LIST_KEY, variables.bankId] });
+      }
     },
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: LIST_KEY });

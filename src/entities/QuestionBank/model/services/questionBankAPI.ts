@@ -5,6 +5,7 @@ import {
   isChoiceOptionCorrect,
   resolveQuestionType,
   serializeCorrectAnswer,
+  withStableChoiceKeys,
   type QuestionCorrectAnswer,
   type QuestionDraft,
 } from "shared/components/QuestionEditor";
@@ -190,34 +191,29 @@ async function fileFromPreview(url: string | undefined, filename: string): Promi
 
 export function bankQuestionToDraft(question: BankQuestion): QuestionDraft {
   const questionType = resolveQuestionType(question);
-  let correctAnswer = question.correctAnswer;
-  if (questionType === "single_choice" || questionType === "multiple_choice") {
-    const fromFlags = question.options
-      .filter((option) => option.isCorrect)
-      .map((option, index) => (option.text.trim() ? option.text : option.id || `option-${index}`));
-    const fromText = Array.isArray(question.correctAnswer)
-      ? question.correctAnswer.map(String).filter((item) => item.trim())
-      : typeof question.correctAnswer === "string" && question.correctAnswer.trim()
-        ? [question.correctAnswer]
-        : [];
-    if (questionType === "multiple_choice") {
-      correctAnswer = fromText.length ? fromText : fromFlags;
-    } else if (!fromText.length) {
-      correctAnswer = fromFlags[0] || "";
-    }
-  }
+  const stable = withStableChoiceKeys(
+    question.options.map((option) => ({
+      id: option.id,
+      text: option.text,
+      imagePreview: option.imagePreview,
+      isCorrect: option.isCorrect,
+    })),
+    question.correctAnswer,
+    questionType
+  );
   return {
     id: question.id,
     question: question.question,
     questionImage: null,
     questionImagePreview: question.questionImagePreview,
-    options: question.options.map((option) => ({
+    options: stable.options.map((option) => ({
       id: option.id,
+      selectKey: option.selectKey,
       text: option.text,
       image: null,
       imagePreview: option.imagePreview,
     })),
-    correctAnswer,
+    correctAnswer: stable.correctAnswer,
     multipleAnswers: questionType === "multiple_choice",
     questionType,
   };
@@ -232,13 +228,12 @@ export async function bankQuestionToInsertDraft(
     `question-${question.id}`
   );
   const options = await Promise.all(
-    question.options.map(async (option) => ({
-      text: option.text,
+    draft.options.map(async (option) => ({
+      ...option,
       image: await fileFromPreview(
         option.imagePreview,
-        `option-${option.id || crypto.randomUUID()}`
+        `option-${option.id || option.selectKey || crypto.randomUUID()}`
       ),
-      imagePreview: option.imagePreview,
     }))
   );
   return {
@@ -316,6 +311,9 @@ export async function updateQuestion(
     );
     return normalizeQuestion(response.data);
   } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.status === 404) {
+      throw new Error(i18n.t("Вопрос уже удалён или не найден"));
+    }
     throw new Error(apiErrorMessage(error, i18n.t("Не удалось обновить вопрос")));
   }
 }

@@ -16,6 +16,7 @@ export {
   serializeCorrectAnswer,
   toApiQuestionPayload,
   validateQuestionDraft,
+  withStableChoiceKeys,
 } from "./types";
 export type {
   ApiQuestionPayload,

@@ -31,6 +31,7 @@ import {
 import { Input } from "shared/shadcn/ui/input";
 import { FieldLabel } from "shared/components/FieldLabel";
 import { onFormInvalid, requiredField, toastRequiredField } from "shared/lib/onFormInvalid";
+import { toast } from "sonner";
 import { Separator } from "shared/shadcn/ui/separator";
 import { Textarea } from "shared/shadcn/ui/textarea";
 import {
@@ -41,6 +42,27 @@ import {
 import QuizQuestionCard from "./quiz-question-card";
 
 type QuestionForm = QuestionDraft;
+
+const MAX_QUESTION_IMAGE_BYTES = 8 * 1024 * 1024;
+const MAX_QUIZ_UPLOAD_BYTES = 40 * 1024 * 1024;
+
+const formatMegabytes = (bytes: number) => (bytes / (1024 * 1024)).toFixed(1);
+
+const quizUploadFiles = (questions: QuestionForm[]): File[] => {
+  const files: File[] = [];
+  questions.forEach((question) => {
+    if (question.questionImage instanceof File) files.push(question.questionImage);
+    if (
+      resolveQuestionType(question) === "single_choice" ||
+      resolveQuestionType(question) === "multiple_choice"
+    ) {
+      choiceOptionsForApi(question).forEach(({ option }) => {
+        if (option.image instanceof File) files.push(option.image);
+      });
+    }
+  });
+  return files;
+};
 
 const toFormQuestion = (question: QuestionDraft): QuestionForm => ({
   ...emptyQuestionDraft(resolveQuestionType(question)),
@@ -270,6 +292,27 @@ const Add_Quiz = () => {
     testData.closesAt = fromDatetimeLocalValue(formData.closesAt);
     if (courseId) {
       testData.courseId = courseId;
+    }
+
+    const uploads = quizUploadFiles(filledQuestions);
+    const oversized = uploads.find((file) => file.size > MAX_QUESTION_IMAGE_BYTES);
+    if (oversized) {
+      toast.warning(
+        t(
+          "{{name}} слишком большой ({{size}} МБ). Максимум 8 МБ на изображение и 40 МБ на весь тест",
+          { name: oversized.name, size: formatMegabytes(oversized.size) }
+        )
+      );
+      return;
+    }
+    const totalBytes = uploads.reduce((sum, file) => sum + file.size, 0);
+    if (totalBytes > MAX_QUIZ_UPLOAD_BYTES) {
+      toast.warning(
+        t("Вложения теста слишком большие ({{size}} МБ). Максимум 40 МБ на весь тест", {
+          size: formatMegabytes(totalBytes),
+        })
+      );
+      return;
     }
 
     const formDataToSend = new FormData();

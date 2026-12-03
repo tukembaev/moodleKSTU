@@ -135,14 +135,13 @@ export const useRegistrateCourse = () => {
         toast.promise(mutationPromise, {
           loading: i18n.t("Загружаем материал..."),
           success: i18n.t("Загрузка материала прошло успешно!"),
-          // error: "Ошибка при загрузке материала. Попробуйте снова.",
+          error: (error) =>
+            i18n.t("Ошибка: {{message}}", { message: apiErrorDetail(error) }),
         });
         return mutationPromise;
       },
-      onError: (error) => {
-        toast.error(i18n.t("Ошибка: {{message}}", { message: error?.message || i18n.t("Что-то пошло не так") }));
-
-        console.log(error.message);
+      onError: () => {
+        queryClient.invalidateQueries({ queryKey: COURSE_ALL_THEMES_QUERY_KEY, exact: false });
       },
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: ['course','task-materials'], exact: false });
@@ -490,7 +489,10 @@ export const useRegistrateCourse = () => {
         const queryClient = useQueryClient();
         return useMutation({
           mutationFn: (id: string) => {
-            const mutationPromise = deleteTheme(id);
+            const mutationPromise = deleteTheme(id).catch((error: unknown) => {
+              if (axios.isAxiosError(error) && error.response?.status === 404) return undefined;
+              throw error;
+            });
             toast.promise(mutationPromise, {
               loading: i18n.t("Удаляем тему..."),
               success: i18n.t("Тема успешно удалена!"),

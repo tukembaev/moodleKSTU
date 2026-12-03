@@ -69,11 +69,47 @@ export const optionHasAnswerContent = (option: {
 }) => Boolean(option.text?.trim() || option.image || option.imagePreview);
 
 export const optionSelectKey = (
-  option: { id?: string; selectKey?: string; text: string },
+  option: { id?: string; selectKey?: string; text?: string },
   index = 0
-) => {
-  if (option.text.trim()) return option.text;
-  return option.selectKey || option.id || `option-${index}`;
+) => option.selectKey || option.id || `option-${index}`;
+
+export const withStableChoiceKeys = <
+  T extends {
+    id?: string;
+    selectKey?: string;
+    text: string;
+    is_correct?: boolean;
+    isCorrect?: boolean;
+  },
+>(
+  options: T[],
+  correctAnswer: QuestionCorrectAnswer,
+  type: QuestionType
+): { options: T[]; correctAnswer: QuestionCorrectAnswer } => {
+  const keyed = options.map((option, index) => ({
+    ...option,
+    selectKey: option.selectKey || option.id || `option-${index}`,
+  }));
+  if (type !== "single_choice" && type !== "multiple_choice") {
+    return { options: keyed, correctAnswer };
+  }
+  const flagged = keyed
+    .filter((option) => option.is_correct || option.isCorrect)
+    .map((option) => option.selectKey);
+  if (type === "single_choice") {
+    if (flagged.length) return { options: keyed, correctAnswer: flagged[0] };
+    const texts = new Set(choiceCorrectKeys(correctAnswer).map((item) => item.trim()));
+    const match = keyed.find((option) => texts.has(option.text.trim()));
+    return { options: keyed, correctAnswer: match?.selectKey || "" };
+  }
+  if (flagged.length) return { options: keyed, correctAnswer: flagged };
+  const texts = new Set(choiceCorrectKeys(correctAnswer).map((item) => item.trim()));
+  return {
+    options: keyed,
+    correctAnswer: keyed
+      .filter((option) => texts.has(option.text.trim()))
+      .map((option) => option.selectKey),
+  };
 };
 
 export const choiceCorrectKeys = (correctAnswer: QuestionCorrectAnswer): string[] => {
@@ -276,10 +312,19 @@ export const validateQuestionDraft = (question?: QuestionDraft): true | string =
   if (question.options.some((option) => !optionHasAnswerContent(option))) {
     return i18n.t("Заполните все варианты ответов");
   }
-  const hasCorrect = question.options.some((option, index) =>
+  const selected = question.options.filter((option, index) =>
     isChoiceOptionCorrect(option, index, question.correctAnswer)
   );
-  if (!hasCorrect) return i18n.t("Выберите правильный ответ");
+  if (!selected.length) return i18n.t("Выберите правильный ответ");
+  if (type === "single_choice" && selected.length !== 1) {
+    const texts = selected.map((option) => option.text.trim());
+    const sameText = texts.every((text) => text && text === texts[0]);
+    return i18n.t(
+      sameText
+        ? "Одинаковый текст отмечен у нескольких вариантов"
+        : "Отметьте один правильный вариант"
+    );
+  }
   return true;
 };
 

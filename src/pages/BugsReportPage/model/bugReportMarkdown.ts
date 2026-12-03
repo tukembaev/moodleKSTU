@@ -1,0 +1,144 @@
+import { BugReportDetail } from "./types";
+
+interface BugGroup {
+  method: string;
+  path: string;
+  status: number | null;
+  error: string;
+  page: string;
+  request: unknown;
+  response: unknown;
+  count: number;
+  firstAt: string;
+  lastAt: string;
+}
+
+function sortValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortValue);
+  if (value && typeof value === "object") {
+    const source = value as Record<string, unknown>;
+    return Object.keys(source)
+      .sort()
+      .reduce<Record<string, unknown>>((acc, key) => {
+        acc[key] = sortValue(source[key]);
+        return acc;
+      }, {});
+  }
+  return value;
+}
+
+function stable(value: unknown): string {
+  try {
+    return JSON.stringify(sortValue(value));
+  } catch {
+    return String(value);
+  }
+}
+
+function hasBody(value: unknown): boolean {
+  if (value == null || value === "") return false;
+  if (typeof value === "object" && !Array.isArray(value)) {
+    return Object.keys(value as Record<string, unknown>).length > 0;
+  }
+  return true;
+}
+
+function fence(value: unknown): string {
+  let text: string;
+  try {
+    const compact = JSON.stringify(sortValue(value));
+    text = compact.length > 280 ? JSON.stringify(sortValue(value), null, 2) : compact;
+  } catch {
+    text = String(value);
+  }
+  return text.replaceAll("```", "'''");
+}
+
+function stamp(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toISOString().slice(0, 16).replace("T", " ");
+}
+
+function groupReports(reports: BugReportDetail[]): BugGroup[] {
+  const groups = new Map<string, BugGroup>();
+  for (const report of reports) {
+    const key = [
+      report.method,
+      report.path,
+      report.status_code ?? "network",
+      report.error_message,
+      stable(report.request_body),
+      stable(report.response_body),
+    ].join("\n");
+    const existing = groups.get(key);
+    if (existing) {
+      existing.count += 1;
+      if (report.created_at < existing.firstAt) existing.firstAt = report.created_at;
+      if (report.created_at > existing.lastAt) existing.lastAt = report.created_at;
+      if (!existing.page && report.page_url) existing.page = report.page_url;
+      continue;
+    }
+    groups.set(key, {
+      method: report.method,
+      path: report.path,
+      status: report.status_code,
+      error: report.error_message,
+      page: report.page_url,
+      request: report.request_body,
+      response: report.response_body,
+      count: 1,
+      firstAt: report.created_at,
+      lastAt: report.created_at,
+    });
+  }
+  return [...groups.values()];
+}
+
+/** Компактный отчёт для агента: одна секция на уникальную ошибку. */
+export function bugReportsToMarkdown(reports: BugReportDetail[], exportedAt = new Date()): string {
+  const groups = groupReports(reports);
+  const lines: string[] = [
+    "# LMS bug reports",
+    "",
+    "Fix every section below. Identical failures (same method, path, status, message, request and response) are merged.",
+    "",
+    `- exported: ${exportedAt.toISOString().slice(0, 16).replace("T", " ")} UTC`,
+    `- reports: ${reports.length}`,
+    `- unique: ${groups.length}`,
+    "",
+  ];
+
+  groups.forEach((group, index) => {
+    const status = group.status ?? "network";
+    const when =
+      group.firstAt === group.lastAt
+        ? stamp(group.firstAt)
+        : `${stamp(group.firstAt)} — ${stamp(group.lastAt)}`;
+    lines.push(`## ${index + 1}. ${group.method} ${group.path}`);
+    lines.push(`- status: ${status}`);
+    lines.push(`- count: ${group.count}`);
+    lines.push(`- when: ${when}`);
+    if (group.page) lines.push(`- page: ${group.page}`);
+    if (group.error) lines.push(`- error: ${group.error}`);
+    if (hasBody(group.request)) {
+      lines.push("", "### request", "", "```json", fence(group.request), "```");
+    }
+    if (hasBody(group.response)) {
+      lines.push("", "### response", "", "```json", fence(group.response), "```");
+    }
+    lines.push("");
+  });
+
+  return lines.join("\n");
+}
+
+export function downloadTextFile(filename: string, contents: string) {
+  const blob = new Blob([contents], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}

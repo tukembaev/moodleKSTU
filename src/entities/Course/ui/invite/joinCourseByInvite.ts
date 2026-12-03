@@ -1,4 +1,5 @@
 import axios from "axios";
+import { apiErrorDetail } from "entities/Course/lib/apiErrorDetail";
 import { registerToCourse } from "entities/Course/model/services/courseAPI";
 import type { RegisterToCoursePayload } from "entities/Course/model/types/course";
 import i18n from "shared/config/i18n/i18n";
@@ -35,25 +36,12 @@ export async function joinCourseByInvite(
     if (isAlreadyMemberJoinError(error)) {
       throw new Error(i18n.t("Вы уже состоите в этом курсе"));
     }
+    if (axios.isAxiosError(error) && !error.response) {
+      throw new Error(i18n.t("Нет соединения, попробуйте ещё раз"));
+    }
 
-    const apiMessage = axios.isAxiosError(error)
-      ? (
-          error.response?.data as
-            | { error?: string; message?: string; detail?: string }
-            | undefined
-        )?.error ||
-        (
-          error.response?.data as
-            | { error?: string; message?: string; detail?: string }
-            | undefined
-        )?.message ||
-        (
-          error.response?.data as
-            | { error?: string; message?: string; detail?: string }
-            | undefined
-        )?.detail
-      : null;
-
-    throw new Error(apiMessage || i18n.t("Не удалось отправить заявку на вступление"));
+    throw new Error(
+      apiErrorDetail(error, i18n.t("Не удалось отправить заявку на вступление"))
+    );
   }
 }

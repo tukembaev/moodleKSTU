@@ -27,6 +27,7 @@ import {
   resolveQuestionType,
   toApiQuestionPayload,
   validateQuestionDraft,
+  withStableChoiceKeys,
   type QuestionDraft,
 } from "shared/components/QuestionEditor";
 import { cn } from "shared/lib/utils";
@@ -99,10 +100,6 @@ const mapDetailsToForm = (data: TestDetails): QuizFormData => withAttemptSize({
   questions: (() => {
     const mapped = data.questions.filter(isFilledTestQuestion).map((question) => {
       const type = resolveQuestionType(question);
-      const correctTexts = question.options
-        .filter((option) => option.is_correct)
-        .map((option) => (option.text.trim() ? option.text : option.id))
-        .filter(Boolean);
       let correctAnswer: QuestionDraft["correctAnswer"] = question.correctAnswer ?? "";
       if (type === "true_false") {
         if (typeof question.correctAnswer === "boolean") {
@@ -117,9 +114,17 @@ const mapDetailsToForm = (data: TestDetails): QuizFormData => withAttemptSize({
       } else if (type === "short_answer") {
         correctAnswer =
           typeof question.correctAnswer === "string" ? question.correctAnswer : "";
-      } else if (correctAnswer === undefined || correctAnswer === "") {
-        correctAnswer = type === "multiple_choice" ? correctTexts : correctTexts[0] || "";
       }
+      const stable = withStableChoiceKeys(
+        question.options.map((option) => ({
+          id: option.id,
+          text: option.text,
+          imagePreview: option.image || undefined,
+          is_correct: option.is_correct,
+        })),
+        typeof correctAnswer === "string" || Array.isArray(correctAnswer) ? correctAnswer : "",
+        type
+      );
       return {
         id: question.id,
         question: question.question,
@@ -127,12 +132,16 @@ const mapDetailsToForm = (data: TestDetails): QuizFormData => withAttemptSize({
         questionImagePreview: question.questionImage || undefined,
         multipleAnswers: type === "multiple_choice",
         questionType: type,
-        correctAnswer,
-        options: question.options.map((option) => ({
+        correctAnswer:
+          type === "single_choice" || type === "multiple_choice"
+            ? stable.correctAnswer
+            : correctAnswer,
+        options: stable.options.map((option) => ({
           id: option.id,
+          selectKey: option.selectKey,
           text: option.text,
           image: null,
-          imagePreview: option.image || undefined,
+          imagePreview: option.imagePreview,
         })),
       };
     });

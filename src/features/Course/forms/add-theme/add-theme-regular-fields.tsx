@@ -14,6 +14,7 @@ import { CreateThemePayload } from "../../model/types/course_payload";
 import { requiredField } from "shared/lib/onFormInvalid";
 import { ThemeDateRangeField } from "../theme-date-range-field";
 import { AddThemeGradingMode } from "./add-theme-grading-mode";
+import { THEME_TITLE_MAX_LENGTH } from "./add-theme-constants";
 
 interface AddThemeRegularFieldsProps {
   register: UseFormRegister<CreateThemePayload>;
@@ -91,6 +92,7 @@ export const AddThemeRegularFields = ({
         </FieldLabel>
         <Textarea
           placeholder={t("Введите название")}
+          maxLength={THEME_TITLE_MAX_LENGTH}
           className="resize-none break-words w-full max-w-full"
           style={{ wordBreak: "break-word", overflowWrap: "break-word" }}
           {...titleField}

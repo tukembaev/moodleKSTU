@@ -1,7 +1,8 @@
 import { format } from "date-fns";
-import { Bug, Loader2, RefreshCw, Search, Trash2 } from "lucide-react";
+import { Bug, Download, Loader2, RefreshCw, Search, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LMS_BUGS_REPORT_PERMISSION } from "entities/User/lib/permissions";
 import { useHasPermission } from "entities/User/model/useHasPermission";
@@ -20,6 +21,7 @@ import {
 } from "shared/shadcn/ui/alert-dialog";
 import { Badge } from "shared/shadcn/ui/badge";
 import { Button } from "shared/shadcn/ui/button";
+import { Checkbox } from "shared/shadcn/ui/checkbox";
 import { Input } from "shared/shadcn/ui/input";
 import {
   Sheet,
@@ -38,10 +40,12 @@ import {
 } from "shared/shadcn/ui/table";
 import {
   deleteBugReport,
+  getAllBugReportDetails,
   getBugReport,
   getBugReports,
   markBugReportRead,
 } from "../model/bugReportAPI";
+import { bugReportsToMarkdown, downloadTextFile } from "../model/bugReportMarkdown";
 import { BugReportDetail } from "../model/types";
 
 const listKey = (query: string, page: number) => ["bug-reports", query, page] as const;
@@ -251,6 +255,7 @@ function ReportBody({
 
 const BugsReportPage = () => {
   const { t, i18n } = useTranslation();
+  const queryClient = useQueryClient();
   const { hasAccess, isLoading: isPermLoading } = useHasPermission(
     LMS_BUGS_REPORT_PERMISSION
   );
@@ -258,6 +263,9 @@ const BugsReportPage = () => {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [confirmBulk, setConfirmBulk] = useState(false);
+  const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -273,6 +281,47 @@ const BugsReportPage = () => {
     enabled: hasAccess,
   });
 
+  const removeSelected = useMutation({
+    mutationFn: async (ids: string[]) => {
+      const results = await Promise.allSettled(ids.map((id) => deleteBugReport(id)));
+      const failedIds = ids.filter((_, index) => results[index].status === "rejected");
+      return { failedIds, ids };
+    },
+    onSuccess: ({ failedIds, ids }) => {
+      const failed = new Set(failedIds);
+      setConfirmBulk(false);
+      setSelectedIds((current) => {
+        const next = new Set(current);
+        ids.forEach((id) => {
+          if (!failed.has(id)) next.delete(id);
+        });
+        return next;
+      });
+      if (selectedId && ids.includes(selectedId) && !failed.has(selectedId)) {
+        setSelectedId(null);
+      }
+      void queryClient.invalidateQueries({ queryKey: ["bug-reports"] });
+      if (failedIds.length > 0) toast.error(t("Не удалось удалить часть отчётов"));
+    },
+  });
+
+  const downloadAll = async () => {
+    setDownloading(true);
+    try {
+      const details = await getAllBugReportDetails();
+      if (details.length === 0) {
+        toast.message(t("Ошибок пока нет"));
+        return;
+      }
+      const day = new Date().toISOString().slice(0, 10);
+      downloadTextFile(`bug-reports-${day}.md`, bugReportsToMarkdown(details));
+    } catch {
+      toast.error(t("Не удалось скачать ошибки"));
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   if (isPermLoading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
@@ -284,6 +333,28 @@ const BugsReportPage = () => {
   if (!hasAccess) return <AccessDenied />;
 
   const rows = reports.data?.results ?? [];
+  const selectedOnPage = rows.filter((row) => selectedIds.has(row.id)).length;
+  const allOnPageSelected = rows.length > 0 && selectedOnPage === rows.length;
+
+  const togglePage = (checked: boolean) => {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      rows.forEach((row) => {
+        if (checked) next.add(row.id);
+        else next.delete(row.id);
+      });
+      return next;
+    });
+  };
+
+  const toggleRow = (id: string, checked: boolean) => {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
 
   return (
     <div className="flex flex-col gap-6 pb-12">
@@ -301,16 +372,44 @@ const BugsReportPage = () => {
             {t("Что сломалось у пользователей при создании и изменении")}
           </p>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-9 gap-2 self-start rounded-xl text-xs font-medium"
-          onClick={() => void reports.refetch()}
-          disabled={reports.isFetching}
-        >
-          <RefreshCw className={cn("size-3.5", reports.isFetching && "animate-spin")} />
-          {t("Обновить данные")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          {selectedIds.size > 0 && (
+            <Button
+              variant="destructive"
+              size="sm"
+              className="h-9 gap-2 rounded-xl text-xs font-medium"
+              onClick={() => setConfirmBulk(true)}
+              disabled={removeSelected.isPending}
+            >
+              <Trash2 className="size-3.5" />
+              {t("Удалить выбранные")} ({selectedIds.size})
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-9 gap-2 rounded-xl text-xs font-medium"
+            onClick={() => void downloadAll()}
+            disabled={downloading}
+          >
+            {downloading ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Download className="size-3.5" />
+            )}
+            {downloading ? t("Готовим файл...") : t("Скачать все ошибки")}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-9 gap-2 rounded-xl text-xs font-medium"
+            onClick={() => void reports.refetch()}
+            disabled={reports.isFetching}
+          >
+            <RefreshCw className={cn("size-3.5", reports.isFetching && "animate-spin")} />
+            {t("Обновить данные")}
+          </Button>
+        </div>
       </div>
 
       <div className="relative max-w-md">
@@ -331,6 +430,14 @@ const BugsReportPage = () => {
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead className="w-10">
+                <Checkbox
+                  checked={allOnPageSelected ? true : selectedOnPage > 0 ? "indeterminate" : false}
+                  onCheckedChange={(value) => togglePage(value === true)}
+                  disabled={rows.length === 0}
+                  aria-label={t("Выбрать все")}
+                />
+              </TableHead>
               <TableHead>{t("ФИО")}</TableHead>
               <TableHead>{t("Дата")}</TableHead>
               <TableHead>{t("Метод")}</TableHead>
@@ -341,14 +448,14 @@ const BugsReportPage = () => {
           <TableBody>
             {reports.isLoading && (
               <TableRow>
-                <TableCell colSpan={5} className="py-10 text-center text-muted-foreground">
+                <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
                   <Loader2 className="mx-auto size-5 animate-spin" />
                 </TableCell>
               </TableRow>
             )}
             {!reports.isLoading && rows.length === 0 && (
               <TableRow>
-                <TableCell colSpan={5} className="py-10 text-center text-muted-foreground">
+                <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
                   {t("Ошибок пока нет")}
                 </TableCell>
               </TableRow>
@@ -359,6 +466,13 @@ const BugsReportPage = () => {
                 className="cursor-pointer"
                 onClick={() => setSelectedId(row.id)}
               >
+                <TableCell onClick={(event) => event.stopPropagation()}>
+                  <Checkbox
+                    checked={selectedIds.has(row.id)}
+                    onCheckedChange={(value) => toggleRow(row.id, value === true)}
+                    aria-label={t("Выбрать")}
+                  />
+                </TableCell>
                 <TableCell className={cn(!row.is_read && "font-semibold")}>
                   <span className="inline-flex items-center gap-2">
                     {!row.is_read && (
@@ -405,6 +519,29 @@ const BugsReportPage = () => {
       )}
 
       <ReportSheet id={selectedId} onClose={() => setSelectedId(null)} />
+
+      <AlertDialog open={confirmBulk} onOpenChange={setConfirmBulk}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("Удалить выбранные отчёты?")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("Выбранные записи исчезнут из таблицы.")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("Отмена")}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={removeSelected.isPending || selectedIds.size === 0}
+              onClick={(event) => {
+                event.preventDefault();
+                removeSelected.mutate([...selectedIds]);
+              }}
+            >
+              {t("Удалить")} ({selectedIds.size})
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
