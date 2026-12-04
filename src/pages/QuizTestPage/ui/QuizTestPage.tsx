@@ -2,7 +2,7 @@ import { testQueries } from "entities/Test";
 import {
   clearAttemptDraft,
   ensureAttemptDraft,
-  remainingSecondsFromDraft,
+  remainingSecondsForAttempt,
   saveDraftAnswers,
 } from "entities/Test/model/lib/attemptDraftCache";
 import { resolveAttemptQuestions } from "entities/Test/model/lib/attemptQuestions";
@@ -146,7 +146,7 @@ const QuizTestPage = () => {
       )
     );
     const remaining = quizData.timeLimit
-      ? remainingSecondsFromDraft(draft)
+      ? remainingSecondsForAttempt(draft, quizData.closesAt)
       : 0;
     setSavedAnswers(draft.answers);
     setRemainingSeconds(remaining);

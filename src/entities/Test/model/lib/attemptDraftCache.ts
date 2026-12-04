@@ -60,10 +60,36 @@ export const clearAttemptDraft = (testId: string) => {
   }
 };
 
-export const remainingSecondsFromDraft = (draft: LocalAttemptDraft): number => {
+export const remainingSecondsFromDraft = (draft: LocalAttemptDraft, now = Date.now()): number => {
   if (!draft.timeLimitSeconds) return 0;
-  const elapsed = Math.floor((Date.now() - draft.startedAt) / 1000);
+  const elapsed = Math.floor((now - draft.startedAt) / 1000);
   return Math.max(0, draft.timeLimitSeconds - elapsed);
+};
+
+/** Время, до которого сервер ещё примет ответы: личный таймер и closesAt + timeLimit. */
+export const attemptFinishAt = (
+  draft: LocalAttemptDraft,
+  closesAt?: string | null,
+  now = Date.now()
+): number | null => {
+  if (!draft.timeLimitSeconds) return null;
+  const attemptEnds = draft.startedAt + draft.timeLimitSeconds * 1000;
+  const closes = closesAt ? Date.parse(closesAt) : Number.NaN;
+  const scheduleEnds = Number.isFinite(closes)
+    ? closes + draft.timeLimitSeconds * 1000
+    : null;
+  const deadline = scheduleEnds == null ? attemptEnds : Math.min(attemptEnds, scheduleEnds);
+  return Math.max(deadline, now);
+};
+
+export const remainingSecondsForAttempt = (
+  draft: LocalAttemptDraft,
+  closesAt?: string | null,
+  now = Date.now()
+): number => {
+  const finishAt = attemptFinishAt(draft, closesAt, now);
+  if (finishAt == null) return 0;
+  return Math.max(0, Math.floor((finishAt - now) / 1000));
 };
 
 export const ensureAttemptDraft = (
