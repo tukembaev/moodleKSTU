@@ -5,7 +5,7 @@ import {
   groupsFromStudent,
 } from "entities/Course/lib/answerSubmissions";
 import { courseQueries } from "entities/Course/model/services/courseQueryFactory";
-import { StudentsAnswers, ThemeGradingMode } from "entities/Course/model/types/course";
+import { StudentsAnswers, TablePerfomance, ThemeGradingMode } from "entities/Course/model/types/course";
 import { Remark, RemarkStatus, remarksQueries } from "entities/Remarks";
 import { isSubmittableTheme, resolveGradingMode } from "features/Course/forms/add-theme/add-theme-constants";
 import { SetComment } from "features/Course/hooks/SetComment";
@@ -175,6 +175,70 @@ const ExpandableNameSearch = ({
       />
     </div>
   );
+};
+
+const rosterStudent = (
+  student: TablePerfomance,
+  themeId: string,
+  courseId: string,
+  locked: boolean,
+  maxPoints: number
+): StudentsAnswers => {
+  const userId = Number(student.id);
+  return {
+    id: String(student.id),
+    first_name: student.first_name,
+    last_name: student.last_name,
+    middle_name: student.middle_name ?? "",
+    avatar: student.avatar ?? "",
+    role: student.role,
+    position: student.position ?? "",
+    email: student.email,
+    bio: student.bio ?? "",
+    number_phone: student.number_phone ?? "",
+    telegram_username: student.telegram_username ?? "",
+    group: student.group ?? "",
+    group_by: student.group_by,
+    fullname: [student.last_name, student.first_name, student.middle_name]
+      .filter(Boolean)
+      .join(" "),
+    locked,
+    task: themeId,
+    max_points: maxPoints,
+    created_at: "",
+    user_id: userId,
+    course_id: courseId,
+    status: false,
+    points: null,
+    remarks: 0,
+    pending_remarks: 0,
+    files: [],
+  };
+};
+
+const mergeEnrolledStudents = (
+  answers: StudentsAnswers[],
+  roster: TablePerfomance[] | undefined,
+  themeId: string,
+  courseId: string,
+  locked: boolean,
+  maxPoints: number
+) => {
+  const map = new Map<number, StudentsAnswers>();
+  (Array.isArray(roster) ? roster : []).forEach((student) => {
+    const userId = Number(student.id);
+    if (!Number.isFinite(userId)) return;
+    map.set(userId, rosterStudent(student, themeId, courseId, locked, maxPoints));
+  });
+  answers.forEach((student) => {
+    map.set(student.user_id, {
+      ...student,
+      files: student.files ?? [],
+      course_id: student.course_id || courseId,
+      task: student.task || themeId,
+    });
+  });
+  return [...map.values()];
 };
 
 const areAllStudentsLocked = (students: StudentsAnswers[]) =>
@@ -528,26 +592,42 @@ const ListOfStudentsWithAnswers = ({
     setSearchQuery(event.target.value.toLowerCase());
   };
 
-  const uniqueData: StudentsAnswers[] = useMemo(() => {
-    const map = new Map();
-    data.forEach((s) => {
-      if (!map.has(s.user_id)) map.set(s.user_id, s);
-    });
-    return [...map.values()];
-  }, [data]);
-
   const courseIdForTheme = String(
-    uniqueData[0]?.course_id || fallbackCourseId || ""
+    data.find((student) => student.course_id)?.course_id || fallbackCourseId || ""
   );
   const { data: courseDetails } = useQuery({
     ...courseQueries.allTasks(courseIdForTheme || null),
     enabled: Boolean(courseIdForTheme && theme_id),
   });
+  const {
+    data: roster,
+    isLoading: isRosterLoading,
+    error: rosterError,
+  } = useQuery(courseQueries.allStudentPerfomance(courseIdForTheme || null));
   const currentTheme = courseDetails?.detail?.find(
     (task) => task.id === theme_id
   );
   const storedThemeLocked = currentTheme?.locked;
   const canReceivePoints = isSubmittableTheme(currentTheme);
+  const uniqueData: StudentsAnswers[] = useMemo(
+    () =>
+      mergeEnrolledStudents(
+        data,
+        roster,
+        theme_id || "",
+        courseIdForTheme,
+        Boolean(storedThemeLocked),
+        currentTheme?.max_points ?? 0
+      ),
+    [
+      data,
+      roster,
+      theme_id,
+      courseIdForTheme,
+      storedThemeLocked,
+      currentTheme?.max_points,
+    ]
+  );
   const currentGradingMode = resolveGradingMode(currentTheme);
 
   const { data: themeRemarks = [] } = useQuery({
@@ -823,7 +903,7 @@ const ListOfStudentsWithAnswers = ({
                               onRemove={handleRemoveStudent}
                             />
                             )}
-                            {!isAccessMode && (hasUnreadFiles ? (
+                            {!isAccessMode && student.files.length > 0 && (hasUnreadFiles ? (
                               <UseTooltip text={t("Есть непрочитанные файлы")}>
                                 <Badge className="gap-1 bg-orange-50 text-orange-600 border-orange-200 text-xs px-1.5 py-0 shrink-0 dark:bg-orange-950/30 dark:text-orange-400 dark:border-orange-800">
                                   <LuMessageCircleWarning className="h-3 w-3" />
@@ -1125,7 +1205,7 @@ const ListOfStudentsWithAnswers = ({
                     )}
                   </div>
 
-                  {!isAccessMode && (student.files.some((file) => !file.is_read.is_read) ? (
+                  {!isAccessMode && student.files.length > 0 && (student.files.some((file) => !file.is_read?.is_read) ? (
                     <UseTooltip text={t("Новый не просмотренный файл!")}>
                       <LuMessageCircleWarning className="text-orange-500" />
                     </UseTooltip>
@@ -1259,7 +1339,10 @@ const ListOfStudentsWithAnswers = ({
     </div>
   );
 
-  if (isLoading) {
+  const waitingForStudents =
+    Boolean(isLoading) || (data.length === 0 && isRosterLoading);
+
+  if (waitingForStudents) {
     return (
       <>
         {/* Mobile skeleton */}
@@ -1274,11 +1357,15 @@ const ListOfStudentsWithAnswers = ({
     );
   }
 
-  if (error) {
-    return <p className="text-center">{error.message}</p>;
+  if (uniqueData.length === 0 && (error || rosterError)) {
+    return (
+      <p className="text-center">
+        {(error || rosterError)?.message}
+      </p>
+    );
   }
 
-  if (!data.length) {
+  if (!uniqueData.length) {
     return (
       <Empty className="h-full min-h-48 border-0">
         <EmptyHeader>

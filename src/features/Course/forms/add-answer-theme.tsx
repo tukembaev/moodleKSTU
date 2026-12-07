@@ -36,7 +36,7 @@ const Add_Answer_Theme = () => {
     enabled: Boolean(courseId && taskId),
   });
   const theme = courseDetails?.detail?.find((item) => item.id === taskId);
-  const canUpload = !theme || isSubmittableTheme(theme);
+  const canUpload = Boolean(theme && isSubmittableTheme(theme));
   const isAntiplag = Boolean(theme && isAntiplagiatThemeType(theme.type_less));
 
   useEffect(() => {
@@ -44,7 +44,7 @@ const Add_Answer_Theme = () => {
   }, [taskId, setValue]);
 
   const onSubmit = async () => {
-    if (theme && !isSubmittableTheme(theme)) return;
+    if (!theme || !isSubmittableTheme(theme)) return;
     const files = watch("list_files");
     const task = watch("task");
     const formData = new FormData();
@@ -69,7 +69,9 @@ const Add_Answer_Theme = () => {
     add_answer(formData);
   };
 
-  if (theme && !canUpload) {
+  if (!theme) return null;
+
+  if (!canUpload) {
     return (
       <section className="py-4">
         <Card className="p-6 text-sm text-muted-foreground">
