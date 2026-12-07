@@ -97,6 +97,8 @@ export interface CreateCoursePayload {
     answer?: string;
     result?: string;
     questionId?: string;
+    user?: number;
+    task?: string;
   }
   export interface CreateThemePayload {
       course?: string;
@@ -110,6 +112,7 @@ export interface CreateCoursePayload {
     opening_date?: string | number | null;
     locked: boolean;
     open_date?: string | number | null;
+    auto_fail_after_deadline?: boolean;
     description?: string;
     test_id?: string;
   }
@@ -125,6 +128,7 @@ export interface CreateCoursePayload {
     opening_date?: string | number | null;
     locked?: boolean;
     open_date?: string | number | null;
+    auto_fail_after_deadline?: boolean;
     description?: string;
   }
 

@@ -244,7 +244,7 @@ export const useRegistrateCourse = () => {
       const queryClient = useQueryClient();
       return useMutation({
         mutationFn: (data: RateAnswerPayload) => {
-          if (!data.answer && !data.result) {
+          if (!data.answer && !data.result && !(data.user && data.task)) {
             toast.warning(i18n.t("Студент не отвечал на задание, оценивание невозможно"));
             return Promise.reject("Нет ID ответа");
           }

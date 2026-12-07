@@ -13,6 +13,7 @@ import {
 } from "entities/Course/model/types/course";
 import { teacherCommentText } from "entities/Course/lib/teacherComment";
 import { isSubmittableTheme, resolveGradingMode } from "features/Course/forms/add-theme/add-theme-constants";
+import { MissedDeadlineBadge } from "../MissedDeadlineBadge";
 import { useCourseId } from "shared/lib/navigation/hidden-ids";
 import { Badge } from "shared/shadcn/ui/badge";
 import { Input } from "shared/shadcn/ui/input";
@@ -343,6 +344,7 @@ export const MySubmissionsTab = ({
                             {t("с опозданием")}
                           </span>
                         ) : null}
+                        <MissedDeadlineBadge missed={item.missed_deadline} />
                       </div>
                     </TableCell>
                     <TableCell>{pointsLabel(item)}</TableCell>

@@ -31,6 +31,53 @@ export const GradingModeSelector = ({
   );
 };
 
+export const AutoFailAfterDeadline = ({
+  value,
+  onChange,
+  gradingMode,
+  hasDeadline,
+}: {
+  value?: boolean;
+  onChange: (value: boolean) => void;
+  gradingMode?: ThemeGradingMode;
+  hasDeadline: boolean;
+}) => {
+  const { t } = useTranslation();
+  if (gradingMode !== "pass_fail" && gradingMode !== "points") return null;
+  const enabled = Boolean(value);
+  return (
+    <div className="flex flex-col gap-2">
+      <FieldLabel>{t("После дедлайна без сдачи")}</FieldLabel>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <Button
+          type="button"
+          variant={enabled ? "default" : "outline"}
+          onClick={() => onChange(true)}
+        >
+          {t("Ставить автоматически")}
+        </Button>
+        <Button
+          type="button"
+          variant={!enabled ? "default" : "outline"}
+          onClick={() => onChange(false)}
+        >
+          {t("Не ставить")}
+        </Button>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {gradingMode === "pass_fail"
+          ? t("Если дедлайн прошёл и студент не сдал, поставить незачёт и отметить, что он не сдал вовремя.")
+          : t("Если дедлайн прошёл и студент не сдал, поставить 0 баллов и отметить, что он не сдал вовремя.")}
+      </p>
+      {!hasDeadline ? (
+        <p className="text-xs text-muted-foreground">
+          {t("Без дедлайна это правило не срабатывает.")}
+        </p>
+      ) : null}
+    </div>
+  );
+};
+
 interface AddThemeGradingModeProps<T extends FieldValues> {
   control: Control<T>;
   error?: string;

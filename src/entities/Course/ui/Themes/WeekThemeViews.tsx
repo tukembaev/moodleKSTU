@@ -1,5 +1,6 @@
 import { resolveGradingMode } from "features/Course/forms/add-theme/add-theme-constants";
 import { ThemeResultLabel } from "../ThemeResultLabel";
+import { MissedDeadlineBadge } from "../MissedDeadlineBadge";
 import type { ThemeGradingMode } from "entities/Course/model/types/course";
 import { WeekTheme } from "entities/Course/model/types/course";
 import { useTranslation } from "react-i18next";
@@ -127,24 +128,35 @@ const ThemeStatusBadge: React.FC<{
   locked: boolean;
   gradingMode?: ThemeGradingMode;
   passed?: boolean | null;
-}> = ({ status, result, locked, gradingMode, passed }) => {
+  missedDeadline?: boolean;
+}> = ({ status, result, locked, gradingMode, passed, missedDeadline }) => {
   const { t } = useTranslation();
   if (locked) {
     return (
-      <Badge className="gap-1.5 bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700">
-        <Lock className="h-3 w-3" />
-        {t("Ограничен")}
-      </Badge>
+      <span className="flex items-center gap-1">
+        {missedDeadline ? <MissedDeadlineBadge missed /> : null}
+        <Badge className="gap-1.5 bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700">
+          <Lock className="h-3 w-3" />
+          {t("Ограничен")}
+        </Badge>
+      </span>
     );
   }
   
-  if (gradingMode === "none") return null;
+  if (gradingMode === "none" && !missedDeadline) return null;
+
+  const missed = missedDeadline ? <MissedDeadlineBadge missed /> : null;
+
+  if (gradingMode === "none") return missed;
 
   if (gradingMode === "pass_fail") {
     return (
-      <Badge variant="secondary" className="gap-1.5">
-        <ThemeResultLabel gradingMode="pass_fail" passed={passed} submitted={status} />
-      </Badge>
+      <span className="flex items-center gap-1">
+        {missed}
+        <Badge variant="secondary" className="gap-1.5">
+          <ThemeResultLabel gradingMode="pass_fail" passed={passed} submitted={status} />
+        </Badge>
+      </span>
     );
   }
 
@@ -153,27 +165,36 @@ const ThemeStatusBadge: React.FC<{
 
   if (hasSavedPoints) {
     return (
-      <Badge className="gap-1.5 bg-green-50 text-green-600 border-green-200 hover:bg-green-100 dark:bg-green-950/50 dark:text-green-400 dark:border-green-800">
-        <CheckCircle2 className="h-3 w-3" />
-        {t("{{count}} балла", { count: result })}
-      </Badge>
+      <span className="flex items-center gap-1">
+        {missed}
+        <Badge className="gap-1.5 bg-green-50 text-green-600 border-green-200 hover:bg-green-100 dark:bg-green-950/50 dark:text-green-400 dark:border-green-800">
+          <CheckCircle2 className="h-3 w-3" />
+          {t("{{count}} балла", { count: result })}
+        </Badge>
+      </span>
     );
   }
 
   if (status) {
     return (
-      <Badge variant="secondary" className="gap-1.5 text-muted-foreground">
-        <Clock className="h-3 w-3" />
-        {t("На проверке")}
-      </Badge>
+      <span className="flex items-center gap-1">
+        {missed}
+        <Badge variant="secondary" className="gap-1.5 text-muted-foreground">
+          <Clock className="h-3 w-3" />
+          {t("На проверке")}
+        </Badge>
+      </span>
     );
   }
   
   return (
-    <Badge variant="secondary" className="gap-1.5 text-muted-foreground">
-      <AlertCircle className="h-3 w-3" />
-      {t("Не сдано")}
-    </Badge>
+    <span className="flex items-center gap-1">
+      {missed}
+      <Badge variant="secondary" className="gap-1.5 text-muted-foreground">
+        <AlertCircle className="h-3 w-3" />
+        {t("Не сдано")}
+      </Badge>
+    </span>
   );
 };
 
@@ -363,6 +384,7 @@ export const GridWeekThemes: React.FC<WeekThemeViewProps> = ({
                     locked={theme.locked} 
                     gradingMode={resolveGradingMode(theme)}
                     passed={theme.passed}
+                    missedDeadline={theme.missed_deadline}
                   />
                 )}
                 {!isStudent && theme.locked && (
@@ -586,6 +608,7 @@ export const ListWeekThemes: React.FC<WeekThemeViewProps> = ({
                         locked={theme.locked} 
                     gradingMode={resolveGradingMode(theme)}
                     passed={theme.passed}
+                    missedDeadline={theme.missed_deadline}
                       />
                     )}
                     

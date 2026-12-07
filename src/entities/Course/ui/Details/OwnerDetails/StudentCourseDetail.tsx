@@ -12,6 +12,7 @@ import {
   import { TablePerfomance, ThemeGradingMode } from "entities/Course/model/types/course";
   import { resolveGradingMode } from "features/Course/forms/add-theme/add-theme-constants";
   import { ThemeResultLabel } from "entities/Course/ui/ThemeResultLabel";
+  import { MissedDeadlineBadge } from "entities/Course/ui/MissedDeadlineBadge";
   import { TeacherGradeComment } from "entities/Course/lib/teacherComment";
   import { Badge } from "shared/shadcn/ui/badge";
   import { Button } from "shared/shadcn/ui/button";
@@ -51,6 +52,9 @@ const StudentDetailDialog = ({ student }: { student: TablePerfomance }) => {
       comment,
       gradingMode,
       passed,
+      themeId,
+      studentId,
+      missedDeadline,
     }: {
       title: string;
       points: number | null;
@@ -60,6 +64,9 @@ const StudentDetailDialog = ({ student }: { student: TablePerfomance }) => {
       comment?: string | null;
       gradingMode: ThemeGradingMode;
       passed?: boolean | null;
+      themeId: string;
+      studentId: number;
+      missedDeadline?: boolean;
     }) => {
       const isPassFail = gradingMode === "pass_fail";
       const isPassed = isPassFail
@@ -75,6 +82,8 @@ const StudentDetailDialog = ({ student }: { student: TablePerfomance }) => {
           comment={comment}
           gradingMode={gradingMode}
           passed={passed}
+          userId={studentId}
+          taskId={themeId}
         >
           <div className="flex items-center justify-between py-2 sm:py-3 px-3 sm:px-4 border-b last:border-b-0 hover:bg-muted/50 transition-colors cursor-pointer gap-2">
             <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
@@ -86,7 +95,10 @@ const StudentDetailDialog = ({ student }: { student: TablePerfomance }) => {
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="font-medium text-xs sm:text-sm truncate">{title}</p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <p className="font-medium text-xs sm:text-sm truncate">{title}</p>
+                  <MissedDeadlineBadge missed={missedDeadline} />
+                </div>
                 {deadline && (
                   <p className="text-[10px] sm:text-xs text-muted-foreground">
                     {t("Дата сдачи: {{date}}", {
@@ -174,6 +186,9 @@ const StudentDetailDialog = ({ student }: { student: TablePerfomance }) => {
                         comment={theme.comment}
                         gradingMode={resolveGradingMode(theme)}
                         passed={theme.passed}
+                        themeId={theme.id}
+                        studentId={student.id}
+                        missedDeadline={theme.missed_deadline}
                       />
                     ))}
                   </div>

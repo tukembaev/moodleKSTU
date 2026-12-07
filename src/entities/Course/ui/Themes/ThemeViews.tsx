@@ -1,5 +1,6 @@
 import { resolveGradingMode, isPassFailTheme } from "features/Course/forms/add-theme/add-theme-constants";
 import { ThemeResultLabel } from "../ThemeResultLabel";
+import { MissedDeadlineBadge } from "../MissedDeadlineBadge";
 import { CourseThemes, CourseThemesTypes } from "entities/Course/model/types/course";
 import { useTranslation } from "react-i18next";
 import { BookDown, ChevronDown, ChevronRight } from "lucide-react";
@@ -175,7 +176,8 @@ export const GridThemes: React.FC<ThemeViewProps> = ({
                 >
                   {theme.title}
                 </span>
-                <div className="flex items-center">
+                <div className="flex items-center gap-1">
+                  {theme.missed_deadline ? <MissedDeadlineBadge missed /> : null}
                   {resolveGradingMode(theme) === "none" ? null : isPassFailTheme(theme) ? (
                     <Badge variant="secondary">
                       <ThemeResultLabel
@@ -388,7 +390,8 @@ export const ListThemes: React.FC<ThemeViewProps> = ({
                   )}
                 </div>
                 {isStudent && (
-                  <div className="flex items-center">
+                  <div className="flex items-center gap-1">
+                    {theme.missed_deadline ? <MissedDeadlineBadge missed /> : null}
                     {theme.locked ? (
                       <Badge className="bg-gray-300 text-primary text-xs sm:text-sm h-5 sm:h-6 shrink-0">
                         {t("Доступ ограничен")}

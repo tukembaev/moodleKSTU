@@ -42,6 +42,8 @@ export interface CourseListTask {
   itemKind: CourseItemKind;
   is_open?: boolean | null;
   passed?: boolean | null;
+  missed_deadline?: boolean;
+  auto_fail_after_deadline?: boolean;
   min_points?: number;
   comment?: string | null;
   needsReview?: boolean | null;

@@ -27,7 +27,7 @@ import {
   resolveGradingMode,
   resolveThemeTypeLabel,
 } from "./add-theme/add-theme-constants";
-import { GradingModeSelector } from "./add-theme/add-theme-grading-mode";
+import { AutoFailAfterDeadline, GradingModeSelector } from "./add-theme/add-theme-grading-mode";
 import type { ThemeGradingMode } from "entities/Course/model/types/course";
 import { onFormInvalid, requiredField } from "shared/lib/onFormInvalid";
 import { ThemeDateRangeField } from "./theme-date-range-field";
@@ -41,6 +41,7 @@ interface EditTaskFormData {
   type_less: string;
   opening_date: number | null;
   deadline: number | null;
+  auto_fail_after_deadline: boolean;
 }
 
 interface EditTaskFormProps {
@@ -58,6 +59,7 @@ interface EditTaskFormProps {
     locked?: boolean;
     open_date?: string | number | null;
     opening_date?: string | number | null;
+    auto_fail_after_deadline?: boolean;
   };
 }
 
@@ -96,6 +98,7 @@ export const EditTaskForm = ({
     defaultValues: {
       opening_date: null,
       deadline: null,
+      auto_fail_after_deadline: false,
     },
   });
 
@@ -132,6 +135,7 @@ export const EditTaskForm = ({
         toTimestamp(taskData.open_date ?? taskData.opening_date) ?? null
       );
       setValue("deadline", toTimestamp(taskData.deadline) ?? null);
+      setValue("auto_fail_after_deadline", Boolean(taskData.auto_fail_after_deadline));
     }
   }, [taskData, setValue]);
 
@@ -153,6 +157,11 @@ export const EditTaskForm = ({
           description: data.description,
           opening_date: data.opening_date ?? null,
           deadline: data.deadline ?? null,
+          auto_fail_after_deadline:
+            canReceivePoints &&
+            (data.grading_mode === "pass_fail" || data.grading_mode === "points")
+              ? Boolean(data.auto_fail_after_deadline)
+              : false,
         },
       },
       {
@@ -242,6 +251,17 @@ export const EditTaskForm = ({
               </span>
             )}
           </div>
+          )}
+
+          {canReceivePoints && (gradingMode === "pass_fail" || gradingMode === "points") && (
+            <AutoFailAfterDeadline
+              value={watch("auto_fail_after_deadline")}
+              gradingMode={gradingMode}
+              hasDeadline={Boolean(watch("deadline"))}
+              onChange={(value) =>
+                setValue("auto_fail_after_deadline", value, { shouldDirty: true })
+              }
+            />
           )}
 
           <div className={canReceivePoints ? "grid grid-cols-1 gap-4 sm:grid-cols-2" : ""}>

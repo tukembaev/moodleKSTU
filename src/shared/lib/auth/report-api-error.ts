@@ -126,6 +126,12 @@ function pickHeaders(headers: unknown): Record<string, string> {
   return picked;
 }
 
+function responseDetail(data: unknown): string {
+  if (!data || typeof data !== "object") return "";
+  const detail = (data as { detail?: unknown }).detail;
+  return typeof detail === "string" ? detail.trim() : "";
+}
+
 export async function reportApiError(error: AxiosError): Promise<void> {
   if (reportedErrors.has(error)) return;
   reportedErrors.add(error);
@@ -143,6 +149,11 @@ export async function reportApiError(error: AxiosError): Promise<void> {
   const status = error.response?.status;
   // status 0 — обрыв сети, ответа не было. Его тоже пишем.
   if (status != null && status !== 0 && status < 400) return;
+
+  const detail = responseDetail(error.response?.data);
+  if (detail) {
+    error.message = detail;
+  }
 
   try {
     await bugReportClient.post("bug-reports/", {

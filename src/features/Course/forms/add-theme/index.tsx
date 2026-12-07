@@ -65,6 +65,10 @@ const Add_Theme = () => {
           title,
           grading_mode: mode,
           max_points: mode === "points" ? data.max_points : 0,
+          auto_fail_after_deadline:
+            mode === "pass_fail" || mode === "points"
+              ? Boolean(data.auto_fail_after_deadline)
+              : false,
           opening_date: data.opening_date ?? null,
           deadline: data.deadline ?? null,
         });

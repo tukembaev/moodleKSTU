@@ -31,6 +31,7 @@ export interface CourseDetail {
   status: boolean;
   result: number
   comment?: string | null;
+  missed_deadline?: boolean;
   locked: boolean;
   is_favorite: boolean;
   discipline_name: string
@@ -224,6 +225,8 @@ export interface CourseAllMaterials {
     is_favorite: boolean;
     result: string;
     comment?: string | null;
+    auto_fail_after_deadline?: boolean;
+    missed_deadline?: boolean;
     active_remarks_count: number;
     created_at?: string;
     updated_at?: string;
@@ -320,6 +323,7 @@ export interface StudentsAnswers {
   status: string | boolean;
   points: number | null;
   comment?: string | null;
+  missed_deadline?: boolean;
   remarks: number;
   pending_remarks: number;
   responded_remarks?: number;
@@ -370,6 +374,7 @@ export interface StudentTheme {
   id_answer_task: string | null;
   stud_points: number | null;
   comment?: string | null;
+  missed_deadline?: boolean;
   due_date: string | null; // Обычно ISO дата или null
 }
 export interface StudentTest {
@@ -435,6 +440,8 @@ export interface WeekTheme {
   is_favorite: boolean;
   result: string;
   comment?: string | null;
+  auto_fail_after_deadline?: boolean;
+  missed_deadline?: boolean;
 }
 
 export interface CourseModulesResponse {
@@ -468,6 +475,7 @@ export interface StudyTask {
   discipline_name: string;
   is_favorite: boolean;
   result: number | null;
+  missed_deadline?: boolean;
 }
 
 export interface CourseStream {
@@ -505,6 +513,7 @@ export type MySubmissionItem = {
   week: number | null;
   deadline: string | null;
   status: SubmissionStatus;
+  missed_deadline?: boolean;
   points: number | null;
   max_points: number;
   comment: string | null;

@@ -10,6 +10,7 @@ import { courseQueries } from "entities/Course/model/services/courseQueryFactory
 import { FileAnswer } from "entities/Course/model/types/course";
 import { remarksQueries } from "entities/Remarks";
 import { ThemeResultLabel } from "../ThemeResultLabel";
+import { MissedDeadlineBadge } from "../MissedDeadlineBadge";
 import { isSubmittableTheme, isAntiplagiatThemeType, isPassFailTheme } from "features/Course/forms/add-theme/add-theme-constants";
 import { DragEvent, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -177,6 +178,7 @@ const SingleStudentAnswers = ({
             {t("Мои файлы")}
           </p>
           <span className="flex shrink-0 items-center gap-2">
+            {canReceivePoints && theme?.missed_deadline ? <MissedDeadlineBadge missed /> : null}
             {canReceivePoints && isPassFailTheme(theme) && theme?.passed != null ? (
               <ThemeResultLabel
                 gradingMode="pass_fail"

@@ -23,6 +23,8 @@ export function SetMark({
   comment,
   gradingMode = "points",
   passed,
+  userId,
+  taskId,
   children,
 }: {
   text: string;
@@ -32,6 +34,8 @@ export function SetMark({
   comment?: string | null;
   gradingMode?: ThemeGradingMode;
   passed?: boolean | null;
+  userId?: number;
+  taskId?: string;
   children: React.ReactNode;
 }) {
   const { t } = useTranslation();
@@ -54,9 +58,15 @@ export function SetMark({
 
   const handleSubmit = () => {
     if (isPassFail && passedValue === null) return;
+    const target = id
+      ? { answer: id }
+      : userId != null && taskId
+        ? { user: userId, task: taskId }
+        : null;
+    if (!target) return;
     rate_answer(
       {
-        answer: id as string,
+        ...target,
         ...(isPassFail ? { passed: passedValue as boolean } : { points: score }),
         comment: existingComment ?? (teacherComment.trim() || null),
       },

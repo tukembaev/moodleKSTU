@@ -13,7 +13,7 @@ import {
 import { CreateThemePayload } from "../../model/types/course_payload";
 import { requiredField } from "shared/lib/onFormInvalid";
 import { ThemeDateRangeField } from "../theme-date-range-field";
-import { AddThemeGradingMode } from "./add-theme-grading-mode";
+import { AddThemeGradingMode, AutoFailAfterDeadline } from "./add-theme-grading-mode";
 import { THEME_TITLE_MAX_LENGTH } from "./add-theme-constants";
 
 interface AddThemeRegularFieldsProps {
@@ -107,6 +107,17 @@ export const AddThemeRegularFields = ({
         <AddThemeGradingMode
           control={control}
           error={errors.grading_mode ? t("Выберите режим оценивания") : undefined}
+        />
+      )}
+
+      {canReceivePoints && (gradingMode === "pass_fail" || gradingMode === "points") && (
+        <AutoFailAfterDeadline
+          value={watch("auto_fail_after_deadline")}
+          gradingMode={gradingMode}
+          hasDeadline={Boolean(watch("deadline"))}
+          onChange={(value) =>
+            setValue("auto_fail_after_deadline", value, { shouldDirty: true })
+          }
         />
       )}
 

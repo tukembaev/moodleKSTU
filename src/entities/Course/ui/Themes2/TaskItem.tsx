@@ -1,5 +1,6 @@
 import { format, isValid } from "date-fns";
 import { TeacherGradeComment } from "entities/Course/lib/teacherComment";
+import { MissedDeadlineBadge } from "../MissedDeadlineBadge";
 import {
   studentCanContinueTest,
   studentCanTakeTest,
@@ -125,6 +126,7 @@ interface TaskItemProps {
   submittedAt?: string | null;
   canReceivePoints?: boolean;
   gradingMode?: ThemeGradingMode;
+  missedDeadline?: boolean;
 }
 
 export const TaskItem: FC<TaskItemProps> = ({
@@ -151,6 +153,7 @@ export const TaskItem: FC<TaskItemProps> = ({
   submittedAt = null,
   canReceivePoints = true,
   gradingMode = "points",
+  missedDeadline = false,
 }) => {
   const isPassFail = !isTest && gradingMode === "pass_fail";
   const savedPoints = (() => {
@@ -249,6 +252,11 @@ export const TaskItem: FC<TaskItemProps> = ({
         ) : (
           <ThemeScheduleLine openDate={openDate} deadline={deadline} />
         )}
+        {isStudent && missedDeadline ? (
+          <div className="mt-1">
+            <MissedDeadlineBadge missed />
+          </div>
+        ) : null}
         {isStudent && isTest && submittedLabel && (
           <p className="mt-0.5 text-xs text-muted-foreground">
             {t("Сдано {{date}}", { date: submittedLabel })}

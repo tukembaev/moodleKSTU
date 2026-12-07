@@ -66,6 +66,7 @@ import {
   TableRow,
 } from "shared/shadcn/ui/table";
 import { AnswerVersionList } from "./AnswerVersionList";
+import { MissedDeadlineBadge } from "../MissedDeadlineBadge";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { isAntiplagiatThemeType } from "features/Course/forms/add-theme/add-theme-constants";
@@ -210,6 +211,7 @@ const rosterStudent = (
     course_id: courseId,
     status: false,
     points: null,
+    missed_deadline: false,
     remarks: 0,
     pending_remarks: 0,
     files: [],
@@ -456,11 +458,13 @@ const SubmissionStatusBadge = ({
   interactive = true,
   compact = false,
   gradingMode,
+  themeId,
 }: {
   student: StudentsAnswers;
   interactive?: boolean;
   compact?: boolean;
   gradingMode?: ThemeGradingMode;
+  themeId?: string | null;
 }) => {
   const { t } = useTranslation();
   const mode = gradingMode ?? resolveGradingMode(student);
@@ -521,7 +525,9 @@ const SubmissionStatusBadge = ({
       comment={student.comment}
       gradingMode={mode}
       passed={student.passed}
-      id={student.id}
+      id={student.id || undefined}
+      userId={student.user_id}
+      taskId={themeId || student.task || undefined}
     >
       {badge}
     </SetMark>
@@ -980,12 +986,16 @@ const ListOfStudentsWithAnswers = ({
                     {!isAccessMode && (
                     <div className="flex flex-wrap gap-1">
                       {canReceivePoints && (
+                      <div className="flex flex-wrap items-center gap-1">
                       <SubmissionStatusBadge
                         gradingMode={currentGradingMode}
                         student={student}
                         interactive={!isAccessMode}
                         compact
+                        themeId={theme_id}
                       />
+                      <MissedDeadlineBadge missed={student.missed_deadline} />
+                      </div>
                       )}
                       
                       <AccessInfoBadge locked={Boolean(student.locked)} compact />
@@ -1217,11 +1227,15 @@ const ListOfStudentsWithAnswers = ({
                 </TableCell>
                 {canReceivePoints && (
                 <TableCell>
+                    <div className="flex flex-wrap items-center gap-1">
                     <SubmissionStatusBadge
                         gradingMode={currentGradingMode}
                       student={student}
                       interactive={!isAccessMode}
+                      themeId={theme_id}
                     />
+                    <MissedDeadlineBadge missed={student.missed_deadline} />
+                    </div>
                 </TableCell>
                 )}
                 {!isAccessMode && (

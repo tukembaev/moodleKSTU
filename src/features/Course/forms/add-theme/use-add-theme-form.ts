@@ -43,6 +43,7 @@ export const useAddThemeForm = () => {
       locked: false,
       opening_date: null,
       deadline: null,
+      auto_fail_after_deadline: false,
     }
   });
 

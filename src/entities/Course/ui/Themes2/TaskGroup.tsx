@@ -124,6 +124,7 @@ export const TaskGroup: FC<TaskGroupProps> = ({
             isTest={task.itemKind === "test"}
             isOpen={task.is_open}
             passed={task.passed ?? null}
+            missedDeadline={task.missed_deadline}
             comment={task.comment}
             needsReview={task.needsReview ?? null}
             retakeAllowed={task.retakeAllowed ?? null}
@@ -157,6 +158,7 @@ export const TaskGroup: FC<TaskGroupProps> = ({
             locked: editingTask.locked,
             open_date: editingTask.open_date,
             opening_date: editingTask.opening_date,
+            auto_fail_after_deadline: editingTask.auto_fail_after_deadline,
           }}
         />
       )}
