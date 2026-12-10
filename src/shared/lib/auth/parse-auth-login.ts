@@ -10,6 +10,7 @@ import {
   setStoredUser,
   StoredUser,
 } from "./auth-storage";
+import { writeMustChangePassword } from "./password-change-required";
 
 export type ParsedAuthResult = {
   user: StoredUser;
@@ -82,6 +83,12 @@ export function normalizeAuthPayload(data: StoredUser): ParsedAuthResult {
 
 export function persistAuthSession(data: StoredUser): ParsedAuthResult {
   const parsed = normalizeAuthPayload(data);
+
+  // Флаг с бэкенда (/auth, /auth/google). Для решения о доступе всё равно
+  // потом сверяется с GET /me (см. syncMustChangePasswordFromMe).
+  if (typeof data.must_change_password === "boolean") {
+    writeMustChangePassword(data.must_change_password);
+  }
 
   setStoredUser(parsed.user);
   setAvailableContexts(parsed.availableContexts);

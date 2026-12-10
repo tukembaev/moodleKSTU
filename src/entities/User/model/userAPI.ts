@@ -3,6 +3,7 @@ import { FavoritePayload } from "features/User";
 import $api_edu from "shared/api/api_edu";
 import $api_users from "shared/api/api_users";
 import { $api_auth } from "shared/lib/auth";
+import { writeMustChangePassword } from "shared/lib/auth/password-change-required";
 import { mapUsersMeToProfile } from "../lib/mapUsersMe";
 import { AchievementList, Favorites, Notification, UserFilesList, UserGroupList, UserProfileData, UserServiceProfile, UsersMe } from "../types/user";
 
@@ -23,6 +24,16 @@ export const getUserByServiceId = async (
 export const getCurrentUser = async (): Promise<UsersMe> => {
   const response = await $api_auth.get("users/me");
   return response.data;
+};
+
+/**
+ * GET users/me и синхронизация флага принудительной смены пароля.
+ * Источник правды — именно /me (не ответ PATCH и не локальный state).
+ */
+export const getCurrentUserAndSyncPasswordFlag = async (): Promise<UsersMe> => {
+  const me = await getCurrentUser();
+  writeMustChangePassword(me.must_change_password === true);
+  return me;
 };
 
 export type PatchCurrentUserBody = {

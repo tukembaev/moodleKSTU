@@ -4,7 +4,11 @@ import { useTranslation } from "react-i18next";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { changePassword, patchCurrentUser } from "entities/User/model/userAPI";
+import {
+  changePassword,
+  getCurrentUserAndSyncPasswordFlag,
+  patchCurrentUser,
+} from "entities/User/model/userAPI";
 import { FieldLabel } from "shared/components/FieldLabel";
 import { Button } from "shared/shadcn/ui/button";
 import {
@@ -31,7 +35,6 @@ type Props = {
   open: boolean;
   email: string;
   loginUsername: string;
-  loginPassword: string;
   onComplete: () => void;
   onClose: () => void | Promise<void>;
 };
@@ -40,7 +43,6 @@ export function AccountSafetyAfterLoginDialog({
   open,
   email,
   loginUsername,
-  loginPassword,
   onComplete,
   onClose,
 }: Props) {
@@ -85,11 +87,31 @@ export function AccountSafetyAfterLoginDialog({
 
   const onSubmit = handleSubmit(async (values) => {
     try {
-      await patchCurrentUser({ email: values.email.trim() });
+      // Сначала email (если изменили), потом пароль — чтобы при ошибке email
+      // пароль ещё не ушёл. Ответ PATCH флаг не определяет.
+      const newEmail = values.email.trim();
+      if (newEmail !== (email ?? "").trim()) {
+        await patchCurrentUser({ email: newEmail });
+      }
+
+      // В forced-change текущий пароль = логин (username из /me).
       await changePassword({
-        current_password: loginPassword,
+        current_password: loginUsername.trim(),
         new_password: values.new_password,
       });
+
+      // Флаг берём только из GET /me.
+      const stillRequired = await getCurrentUserAndSyncPasswordFlag()
+        .then((me) => me.must_change_password === true)
+        .catch(() => true);
+
+      if (stillRequired) {
+        toast.error(t("Не удалось сохранить"), {
+          description: t("Пароль всё ещё требует смены. Попробуйте другой пароль."),
+        });
+        return;
+      }
+
       toast.success(t("Данные учётной записи сохранены"));
       onComplete();
     } catch (err) {

@@ -31,6 +31,7 @@ import {
   type QuestionDraft,
 } from "shared/components/QuestionEditor";
 import { cn } from "shared/lib/utils";
+import { withUniqueFileName } from "shared/lib/files";
 import { Badge } from "shared/shadcn/ui/badge";
 import { Button } from "shared/shadcn/ui/button";
 import { Checkbox } from "shared/shadcn/ui/checkbox";
@@ -401,10 +402,12 @@ export const TestEditorPanel: FC<TestEditorPanelProps> = ({
       const formDataToSend = new FormData();
       formDataToSend.append("data", JSON.stringify(payload));
       filledQuestions.forEach((question, qIndex) => {
+        // Уникальные имена: картинки из Word/формул часто называются одинаково,
+        // и бэкенд тогда отдаёт всем вариантам последний файл.
         if (question.questionImage instanceof File) {
           formDataToSend.append(
             `questions[${qIndex}][questionImage]`,
-            question.questionImage
+            withUniqueFileName(question.questionImage, `q${qIndex + 1}`)
           );
         }
         if (
@@ -415,7 +418,7 @@ export const TestEditorPanel: FC<TestEditorPanelProps> = ({
             if (option.image instanceof File) {
               formDataToSend.append(
                 `questions[${qIndex}][options][${oIndex}][image]`,
-                option.image
+                withUniqueFileName(option.image, `q${qIndex + 1}-o${oIndex + 1}`)
               );
             }
           });

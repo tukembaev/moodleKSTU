@@ -20,23 +20,18 @@ import { FieldLabel } from "shared/components/FieldLabel";
 import { onFormInvalid, requiredField } from "shared/lib/onFormInvalid";
 import { toast } from "sonner";
 import { useForm } from "react-hook-form";
-import { getCurrentUser } from "entities/User/model/userAPI";
+import {
+  getCurrentUserAndSyncPasswordFlag,
+} from "entities/User/model/userAPI";
 import { getApiErrorMessage } from "../lib/api-error";
 import { useGoogleToken } from "../lib/useGoogleToken";
 import { LoginPayload } from "../model/types/login";
 import { AccountSafetyAfterLoginDialog } from "./AccountSafetyAfterLoginDialog";
 import {
-  clearPendingPasswordChange,
-  readPendingPasswordChange,
-  writePendingPasswordChange,
+  clearMustChangePassword,
+  readMustChangePassword,
 } from "shared/lib/auth/password-change-required";
 import { Loader2, Eye, EyeOff } from "lucide-react";
-
-function pendingFromStorage() {
-  const pending = readPendingPasswordChange();
-  if (!pending || !hasAuthSession()) return null;
-  return pending;
-}
 
 interface SignupProps {
   heading?: string;
@@ -75,27 +70,22 @@ const LoginForm = ({
     loginUsername: string;
     loginPassword: string;
     pendingContexts: ProfileContext[] | null;
-  } | null>(() => {
-    const pending = pendingFromStorage();
-    if (!pending) return null;
-    return {
-      email: pending.email,
-      loginUsername: pending.username,
-      loginPassword: pending.password,
-      pendingContexts: pending.pendingContexts,
-    };
-  });
+  } | null>(null);
 
   const { loading: loadingGoogle, authenticate } = useGoogleToken();
 
   useEffect(() => {
-    if (readPendingPasswordChange() && hasAuthSession()) {
-      setRestoring(false);
-      return;
-    }
-
     if (hasAuthSession() && getActiveContext()) {
-      window.location.replace(getPostLoginPath());
+      // Сессия есть — решает GET /me (флаг смены пароля).
+      getCurrentUserAndSyncPasswordFlag()
+        .catch(() => undefined)
+        .finally(() => {
+          if (readMustChangePassword()) {
+            setRestoring(false);
+            return;
+          }
+          window.location.replace(getPostLoginPath());
+        });
       return;
     }
 
@@ -142,35 +132,29 @@ const LoginForm = ({
           ? result.availableContexts
           : [{ type: "employee" as const }, { type: "student" as const }]
         : null;
-      const pinMatchesPassword =
-        data.username.trim() === data.password.trim();
+      // Флаг приходит с бэкенда; подтверждаем через GET /me.
+      let email = "";
+      let mustChange = result.user.must_change_password === true;
+      try {
+        const me = await getCurrentUserAndSyncPasswordFlag();
+        email = me.email ?? "";
+        mustChange = me.must_change_password === true;
+      } catch {
+        /* оставляем значение из ответа auth */
+      }
 
-      if (pinMatchesPassword) {
-        const draft = {
-          username: data.username,
-          password: data.password,
-          email: "",
-          pendingContexts: nextContexts,
-        };
-        writePendingPasswordChange(draft);
-        try {
-          const me = await getCurrentUser();
-          draft.email = me.email ?? "";
-          writePendingPasswordChange(draft);
-        } catch {
-          draft.email = "";
-        }
+      if (mustChange) {
         setPostAuth({
-          email: draft.email,
-          loginUsername: draft.username,
-          loginPassword: draft.password,
-          pendingContexts: draft.pendingContexts,
+          email,
+          loginUsername: data.username,
+          loginPassword: data.password,
+          pendingContexts: nextContexts,
         });
         setLoading(false);
         return;
       }
 
-      clearPendingPasswordChange();
+      clearMustChangePassword();
 
       if (nextContexts) {
         setPendingContexts(nextContexts);
@@ -214,10 +198,9 @@ const LoginForm = ({
           open
           email={postAuth.email}
           loginUsername={postAuth.loginUsername}
-          loginPassword={postAuth.loginPassword}
           onComplete={() => {
             const contexts = postAuth.pendingContexts;
-            clearPendingPasswordChange();
+            clearMustChangePassword();
             setPostAuth(null);
             if (contexts) {
               setPendingContexts(contexts);

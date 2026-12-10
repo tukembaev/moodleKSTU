@@ -79,6 +79,8 @@ export interface UserServiceProfile {
 }
 
 export interface UsersMe extends UserServiceProfile {
+  /** true, если пароль = логин: нужна принудительная смена (см. force-password-change). */
+  must_change_password?: boolean;
   permissions: string[];
   institute_id: string | null;
   institute_name: string | null;

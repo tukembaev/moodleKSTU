@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { hasPendingPasswordChange } from "shared/lib/auth/password-change-required";
+import { getCurrentUserAndSyncPasswordFlag } from "entities/User/model/userAPI";
 import {
   getActiveContext,
   hasAuthSession,
@@ -71,6 +72,20 @@ export function SessionBootstrap({ children }: { children: ReactNode }) {
         } catch {
           // anonymous visitor
         }
+      }
+
+      // Источник правды для смены пароля — GET /me (после F5 / cookie-SSO).
+      if (hasAuthSession() && getActiveContext()) {
+        try {
+          await getCurrentUserAndSyncPasswordFlag();
+        } catch {
+          // /me недоступен — остаётся кеш; 401 обработает интерцептор
+        }
+      }
+
+      if (hasPendingPasswordChange() && window.location.pathname !== "/") {
+        window.location.replace("/");
+        return;
       }
 
       if (

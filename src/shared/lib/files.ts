@@ -10,6 +10,24 @@ export function fileToDataUrl(file: File): Promise<string> {
   });
 }
 
+/**
+ * Даёт файлу уникальное имя. Нужно, когда пользователь вставляет несколько
+ * картинок из Word (формулы часто называются одинаково: image1.png и т.д.),
+ * иначе бэкенд путает файлы по имени и все варианты получают последний.
+ */
+export function withUniqueFileName(file: File, prefix = "img"): File {
+  const dot = file.name.lastIndexOf(".");
+  const ext =
+    dot > 0 ? file.name.slice(dot) : `.${file.type.split("/")[1] || "png"}`;
+  const unique = `${prefix}-${Date.now()}-${Math.random()
+    .toString(36)
+    .slice(2, 10)}${ext}`;
+  return new File([file], unique, {
+    type: file.type,
+    lastModified: file.lastModified,
+  });
+}
+
 export async function dataUrlToFile(
   dataUrl: string,
   filename = "image"

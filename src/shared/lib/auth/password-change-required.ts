@@ -1,69 +1,41 @@
-const STORAGE_KEY = "lms_password_change_required";
+/**
+ * Принудительная смена пароля.
+ *
+ * Источник правды — бэкенд: поле `must_change_password` в ответах
+ * `POST users/auth`, `POST users/auth/google` и `GET users/me`.
+ * Фронт НЕ вычисляет флаг сам (например, сравнением логина и пароля).
+ *
+ * Значение кешируется в localStorage только для быстрого первого рендера,
+ * но после логина / старта сессии всегда перезаписывается из `GET /me`.
+ */
 
-export type PendingPasswordChangeContext = {
-  type: "employee" | "student";
-  full_name?: string;
-  avatar_url?: string;
-  position?: string;
-};
+const STORAGE_KEY = "lms_must_change_password";
 
-export type PendingPasswordChange = {
-  username: string;
-  password: string;
-  email: string;
-  pendingContexts: PendingPasswordChangeContext[] | null;
-};
-
-function isContext(value: unknown): value is PendingPasswordChangeContext {
-  if (!value || typeof value !== "object") return false;
-  const type = (value as { type?: unknown }).type;
-  return type === "employee" || type === "student";
-}
-
-function parsePending(raw: string | null): PendingPasswordChange | null {
-  if (!raw) return null;
+export function readMustChangePassword(): boolean {
   try {
-    const data = JSON.parse(raw) as Partial<PendingPasswordChange>;
-    if (typeof data.username !== "string" || !data.username.trim()) return null;
-    if (typeof data.password !== "string" || !data.password) return null;
-    const pendingContexts = Array.isArray(data.pendingContexts)
-      ? data.pendingContexts.filter(isContext)
-      : null;
-    return {
-      username: data.username,
-      password: data.password,
-      email: typeof data.email === "string" ? data.email : "",
-      pendingContexts: pendingContexts?.length ? pendingContexts : null,
-    };
+    return localStorage.getItem(STORAGE_KEY) === "1";
   } catch {
-    return null;
+    return false;
   }
 }
 
-export function readPendingPasswordChange(): PendingPasswordChange | null {
+export function writeMustChangePassword(value: boolean | undefined | null): void {
   try {
-    return parsePending(localStorage.getItem(STORAGE_KEY));
-  } catch {
-    return null;
-  }
-}
-
-export function hasPendingPasswordChange(): boolean {
-  return readPendingPasswordChange() !== null;
-}
-
-export function writePendingPasswordChange(value: PendingPasswordChange): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+    if (value) {
+      localStorage.setItem(STORAGE_KEY, "1");
+    } else {
+      localStorage.removeItem(STORAGE_KEY);
+    }
   } catch {
     /* storage недоступен */
   }
 }
 
-export function clearPendingPasswordChange(): void {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    /* noop */
-  }
+export function clearMustChangePassword(): void {
+  writeMustChangePassword(false);
+}
+
+/** Алиас для гардов роутинга. */
+export function hasPendingPasswordChange(): boolean {
+  return readMustChangePassword();
 }

@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from "shared/shadcn/ui/select";
 import { cn } from "shared/lib/utils";
+import { withUniqueFileName } from "shared/lib/files";
 import {
   applyQuestionType,
   emptyOptionDraft,
@@ -94,8 +95,10 @@ const QuestionEditorCard = ({
   const update = (next: QuestionDraft) => onChange(next);
 
   const handleQuestionImageChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const picked = e.target.files?.[0];
+    e.target.value = "";
+    if (!picked) return;
+    const file = withUniqueFileName(picked, `q${index + 1}`);
     update({
       ...value,
       questionImage: file,
@@ -104,8 +107,10 @@ const QuestionEditorCard = ({
   };
 
   const handleOptionImageChange = (oIndex: number, e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const picked = e.target.files?.[0];
+    e.target.value = "";
+    if (!picked) return;
+    const file = withUniqueFileName(picked, `q${index + 1}-o${oIndex + 1}`);
     const updatedOptions = [...options];
     updatedOptions[oIndex] = {
       ...updatedOptions[oIndex],
