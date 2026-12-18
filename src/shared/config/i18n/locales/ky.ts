@@ -1206,6 +1206,9 @@ export const ky: Record<string, string> = {
   "Можно загрузить PDF или изображение. Рекомендуется PDF.": "PDF же сүрөт жүктөсө болот. PDF сунушталат.",
   "Можно загрузить PDF, изображение, PowerPoint, Excel или H5P.":
     "PDF, сүрөт, PowerPoint, Excel же H5P жүктөсө болот.",
+  "Файл «{{name}}» слишком большой ({{size}} МБ). Максимум {{max}} МБ.":
+    "«{{name}}» өтө чоң ({{size}} МБ). Чек — {{max}} МБ.",
+  "Введите корректную ссылку": "Туура шилтеме киргизиңиз",
   "PDF, PowerPoint, Excel, H5P или изображение": "PDF, PowerPoint, Excel, H5P же сүрөт",
   "{{count}} файл(ов) пропущены: допустимы PDF, изображения, PowerPoint, Excel и H5P":
     "{{count}} файл өткөрүлдү: PDF, сүрөттөр, PowerPoint, Excel жана H5P гана",

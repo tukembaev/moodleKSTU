@@ -170,7 +170,7 @@ export const PREFILLED_THEME_KEYS = [
   "antiplag",
 ] as const;
 
-export const THEME_TITLE_MAX_LENGTH = 60;
+export const THEME_TITLE_MAX_LENGTH = 300;
 
 const NUMBERED_THEME_TITLES: Record<(typeof PREFILLED_THEME_KEYS)[number], string> = {
   lc: "Лекционное занятие # {{n}}",

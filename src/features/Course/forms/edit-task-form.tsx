@@ -31,6 +31,7 @@ import { AutoFailAfterDeadline, GradingModeSelector } from "./add-theme/add-them
 import type { ThemeGradingMode } from "entities/Course/model/types/course";
 import { onFormInvalid, requiredField } from "shared/lib/onFormInvalid";
 import { ThemeDateRangeField } from "./theme-date-range-field";
+import { THEME_TITLE_MAX_LENGTH } from "./add-theme/add-theme-constants";
 
 interface EditTaskFormData {
   week: string;
@@ -190,11 +191,18 @@ export const EditTaskForm = ({
             <Input
               type="text"
               placeholder={t("Введите название темы")}
-              {...register("title", requiredField(t("Заполните название темы")))}
+              maxLength={THEME_TITLE_MAX_LENGTH}
+              {...register("title", {
+                ...requiredField(t("Заполните название темы")),
+                maxLength: {
+                  value: THEME_TITLE_MAX_LENGTH,
+                  message: t("Название темы слишком большое, сократите его"),
+                },
+              })}
             />
             {errors.title && (
               <span className="text-xs text-red-500">
-                {t("Название темы обязательно")}
+                {errors.title.message || t("Название темы обязательно")}
               </span>
             )}
           </div>

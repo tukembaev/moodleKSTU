@@ -14,6 +14,7 @@ import {
 import type { ThemeGradingMode } from "entities/Course/model/types/course";
 import { FieldLabel } from "shared/components/FieldLabel";
 import { Textarea } from "shared/shadcn/ui/textarea";
+import { isUuid } from "shared/lib/navigation/hidden-ids";
 
 export function SetMark({
   text,
@@ -58,8 +59,9 @@ export function SetMark({
 
   const handleSubmit = () => {
     if (isPassFail && passedValue === null) return;
-    const target = id
-      ? { answer: id }
+    const answerId = id && isUuid(id) ? id : undefined;
+    const target = answerId
+      ? { answer: answerId }
       : userId != null && taskId
         ? { user: userId, task: taskId }
         : null;

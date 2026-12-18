@@ -88,6 +88,26 @@ export function isAllowedCourseMaterialFile(file: File) {
   return isPresentationExt(ext) || isSpreadsheetFileExt(ext) || isH5pExt(ext);
 }
 
+/** Крупнее этого размера загрузка обрывается сетью (в отчётах — PDF около 180 МБ). */
+export const UPLOAD_FILE_MAX_BYTES = 100 * 1024 * 1024;
+
+export function isUploadTooLarge(file: File, maxBytes = UPLOAD_FILE_MAX_BYTES) {
+  return file.size > maxBytes;
+}
+
+export function formatUploadMegabytes(bytes: number) {
+  return Math.max(1, Math.ceil(bytes / (1024 * 1024)));
+}
+
+export function normalizeMaterialUrl(value: string) {
+  let text = value.trim().replace(/^url\s*:\s*/i, "");
+  text = text.replace(/\s+/g, "");
+  if (text && !/^[a-z][a-z0-9+.-]*:\/\//i.test(text)) {
+    text = `https://${text}`;
+  }
+  return text;
+}
+
 export function splitMaterialFiles(files: File[]) {
   return splitFilesBy(files, isAllowedMaterialFile);
 }

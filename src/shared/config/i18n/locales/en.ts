@@ -620,6 +620,8 @@ export const en: Record<string, string> = {
   "Описание материала не длиннее 500 символов": "Material description must be 500 characters or fewer",
   "{{name}} слишком большой ({{size}} МБ). Максимум 8 МБ на изображение и 40 МБ на весь тест": "{{name}} is too large ({{size}} MB). The limit is 8 MB per image and 40 MB for the whole test",
   "Вложения теста слишком большие ({{size}} МБ). Максимум 40 МБ на весь тест": "Test attachments are too large ({{size}} MB). The limit is 40 MB for the whole test",
+  "Файл «{{name}}» слишком большой ({{size}} МБ). Максимум {{max}} МБ.": "“{{name}}” is too large ({{size}} MB). The limit is {{max}} MB.",
+  "Введите корректную ссылку": "Enter a valid link",
   "Загрузка вопросов...": "Loading questions...",
   "Загрузка кафедр...": "Loading departments...",
   "Загрузка коллекции...": "Loading collection...",

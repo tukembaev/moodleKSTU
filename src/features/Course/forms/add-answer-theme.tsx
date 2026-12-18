@@ -14,7 +14,20 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { LuCloudUpload } from "react-icons/lu";
 import { useCourseId } from "shared/lib/navigation/hidden-ids";
-import { isAllowedMaterialFile, MATERIAL_FILE_ACCEPT, splitMaterialFiles } from "shared/lib/fileKind";
+import {
+  blockedUploadCaption,
+  canUploadAnswerFiles,
+} from "entities/Course/lib/answerSubmissions";
+import { resolveStudentThemeAccess } from "entities/Course/lib/themeStudentAccess";
+import { remarksQueries } from "entities/Remarks";
+import {
+  formatUploadMegabytes,
+  isAllowedMaterialFile,
+  isUploadTooLarge,
+  MATERIAL_FILE_ACCEPT,
+  splitMaterialFiles,
+  UPLOAD_FILE_MAX_BYTES,
+} from "shared/lib/fileKind";
 import { toast } from "sonner";
 
 
@@ -36,8 +49,27 @@ const Add_Answer_Theme = () => {
     enabled: Boolean(courseId && taskId),
   });
   const theme = courseDetails?.detail?.find((item) => item.id === taskId);
-  const canUpload = Boolean(theme && isSubmittableTheme(theme));
+  const canReceivePoints = Boolean(theme && isSubmittableTheme(theme));
   const isAntiplag = Boolean(theme && isAntiplagiatThemeType(theme.type_less));
+  const { data: myFiles = [], isLoading: answersLoading } = useQuery({
+    ...courseQueries.allStudentAnswers(taskId || null),
+    enabled: Boolean(taskId) && canReceivePoints,
+  });
+  const { data: themeRemarks = [] } = useQuery({
+    ...remarksQueries.byTheme(taskId || null),
+    enabled: Boolean(taskId) && canReceivePoints,
+  });
+  const { canSubmit } = resolveStudentThemeAccess(theme, true);
+  const remarkBlocks = themeRemarks.some((remark) => {
+    const status = String(remark.status ?? "").toLowerCase();
+    return status === "pending" || status === "responded" || status === "approved";
+  });
+  const canUpload =
+    canReceivePoints &&
+    canSubmit &&
+    !answersLoading &&
+    canUploadAnswerFiles(myFiles) &&
+    !remarkBlocks;
 
   useEffect(() => {
     setValue("task", taskId || "");
@@ -56,6 +88,17 @@ const Add_Answer_Theme = () => {
       toast.error(t("Можно загрузить только PDF или изображения"));
     }
     if (!accepted.length) return;
+    const oversized = accepted.find(isUploadTooLarge);
+    if (oversized) {
+      toast.error(
+        t("Файл «{{name}}» слишком большой ({{size}} МБ). Максимум {{max}} МБ.", {
+          name: oversized.name,
+          size: formatUploadMegabytes(oversized.size),
+          max: formatUploadMegabytes(UPLOAD_FILE_MAX_BYTES),
+        })
+      );
+      return;
+    }
     const acceptedFiles =
       isAntiplag && accepted.length > 1
         ? (toast.error(t("Можно отправить только один файл")), accepted.slice(0, 1))
@@ -71,11 +114,25 @@ const Add_Answer_Theme = () => {
 
   if (!theme) return null;
 
-  if (!canUpload) {
+  if (!canReceivePoints) {
     return (
       <section className="py-4">
         <Card className="p-6 text-sm text-muted-foreground">
           {t("Для этого типа занятия загрузка файлов не нужна.")}
+        </Card>
+      </section>
+    );
+  }
+
+  if (!canUpload) {
+    return (
+      <section className="py-4">
+        <Card className="p-6 text-sm text-muted-foreground">
+          {answersLoading
+            ? t("Загрузка...")
+            : canSubmit
+              ? blockedUploadCaption(themeRemarks)
+              : t("Новые файлы отправить нельзя")}
         </Card>
       </section>
     );

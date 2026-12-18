@@ -19,7 +19,12 @@ import { useCourseId } from "shared/lib/navigation/hidden-ids";
 import { cn } from "shared/lib/utils";
 import { Skeleton } from "shared/shadcn/ui/skeleton";
 import { toast } from "sonner";
-import { splitMaterialFiles } from "shared/lib/fileKind";
+import {
+  formatUploadMegabytes,
+  isUploadTooLarge,
+  splitMaterialFiles,
+  UPLOAD_FILE_MAX_BYTES,
+} from "shared/lib/fileKind";
 import { AddAnswerCard } from "./AddAnswerCard";
 import { AnswerVersionList } from "./AnswerVersionList";
 
@@ -118,6 +123,17 @@ const SingleStudentAnswers = ({
       );
     }
     if (!accepted.length) return;
+    const oversized = accepted.find(isUploadTooLarge);
+    if (oversized) {
+      toast.error(
+        t("Файл «{{name}}» слишком большой ({{size}} МБ). Максимум {{max}} МБ.", {
+          name: oversized.name,
+          size: formatUploadMegabytes(oversized.size),
+          max: formatUploadMegabytes(UPLOAD_FILE_MAX_BYTES),
+        })
+      );
+      return;
+    }
     const acceptedFiles =
       isAntiplag && accepted.length > 1
         ? (toast.info(t("Для Антиплагиата разрешён только один файл. Загружен первый файл.")),

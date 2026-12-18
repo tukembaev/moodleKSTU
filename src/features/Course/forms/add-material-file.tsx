@@ -10,7 +10,14 @@ import { useFormParam } from "shared/hooks";
 import { Card } from "shared/shadcn/ui/card";
 import { FieldLabel, RichTextEditor } from "shared/components";
 import { onFormInvalid } from "shared/lib/onFormInvalid";
-import { COURSE_MATERIAL_FILE_ACCEPT, isAllowedCourseMaterialFile } from "shared/lib/fileKind";
+import {
+  COURSE_MATERIAL_FILE_ACCEPT,
+  formatUploadMegabytes,
+  isAllowedCourseMaterialFile,
+  isUploadTooLarge,
+  normalizeMaterialUrl,
+  UPLOAD_FILE_MAX_BYTES,
+} from "shared/lib/fileKind";
 import { UploadMaterialPayload } from "../model/types/course_payload";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -108,14 +115,33 @@ const Add_Material_file = () => {
     }
 
     const formData = new FormData();
-    const url = data.url?.trim() || "";
+    const url = normalizeMaterialUrl(data.url || "");
     if (file?.length) {
       if (!isAllowedCourseMaterialFile(file[0])) {
         toast.error(t("Можно загрузить PDF, изображение, PowerPoint, Excel или H5P."));
         return;
       }
+      if (isUploadTooLarge(file[0])) {
+        toast.error(
+          t("Файл «{{name}}» слишком большой ({{size}} МБ). Максимум {{max}} МБ.", {
+            name: file[0].name,
+            size: formatUploadMegabytes(file[0].size),
+            max: formatUploadMegabytes(UPLOAD_FILE_MAX_BYTES),
+          })
+        );
+        return;
+      }
       formData.append("file", file[0]);
     } else if (url) {
+      try {
+        const parsed = new URL(url);
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+          throw new Error("bad protocol");
+        }
+      } catch {
+        toast.error(t("Введите корректную ссылку"));
+        return;
+      }
       formData.append("url", url);
     } else {
       toast.warning(t("Добавьте файл или ссылку"));
