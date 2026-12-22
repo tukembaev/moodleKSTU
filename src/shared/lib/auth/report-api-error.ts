@@ -126,10 +126,21 @@ function pickHeaders(headers: unknown): Record<string, string> {
   return picked;
 }
 
+function firstErrorString(value: unknown): string {
+  if (typeof value === "string" && value.trim()) return value.trim();
+  if (Array.isArray(value) && value.length > 0) return firstErrorString(value[0]);
+  return "";
+}
+
 function responseDetail(data: unknown): string {
   if (!data || typeof data !== "object") return "";
-  const detail = (data as { detail?: unknown }).detail;
-  return typeof detail === "string" ? detail.trim() : "";
+  const record = data as Record<string, unknown>;
+  const detail = firstErrorString(record.detail);
+  if (detail) return detail;
+  const message = firstErrorString(record.message) || firstErrorString(record.error);
+  if (message) return message;
+  const firstKey = Object.keys(record)[0];
+  return firstKey ? firstErrorString(record[firstKey]) : "";
 }
 
 export async function reportApiError(error: AxiosError): Promise<void> {

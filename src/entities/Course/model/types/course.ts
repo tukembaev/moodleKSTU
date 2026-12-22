@@ -496,6 +496,14 @@ export interface RegisterToCoursePayload {
   link_id: string;
 }
 
+export interface CourseInviteStatus {
+  valid: boolean;
+  course_id: string;
+  link_id: string;
+  discipline_name: string;
+  detail: string | null;
+}
+
 export interface CreateCourseInvitePayload {
   course_id: string;
   /** ISO 8601 Duration (`P1D`, `P7D`, …) или `null` для открытого всегда приглашения */

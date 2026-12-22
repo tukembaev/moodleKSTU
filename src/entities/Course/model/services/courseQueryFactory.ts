@@ -1,7 +1,7 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 
 import axios from 'axios';
-import { getAnswerTask, getArchivedCourses, getCourseAllTasks, getCoursesOfProfessor, getCourseAnnouncements, getCourseFeed, getCourseInviteLink, getCourseMaterials, getCourseStreams, getCourseStudentGroups, getCourseTablePerfomance, getMySubmissions, getStudentAnswers, getTaskMaterials, getThemeDiscussion, getThemeFAQ, getCourseModules, getWeekThemes, getCourseTests } from './courseAPI';
+import { getAnswerTask, getArchivedCourses, getCourseAllTasks, getCoursesOfProfessor, getCourseAnnouncements, getCourseFeed, getCourseInviteLink, getCourseInviteStatus, getCourseMaterials, getCourseStreams, getCourseStudentGroups, getCourseTablePerfomance, getMySubmissions, getStudentAnswers, getTaskMaterials, getThemeDiscussion, getThemeFAQ, getCourseModules, getWeekThemes, getCourseTests } from './courseAPI';
 import { getStudentCourseDetail, getStudentDashboard, getTeacherCourseDetail, getTeacherDashboard } from './statisticsAPI';
 
 import { DISCUSSION_POLL_MS } from 'entities/Course/lib/themeDiscussion';
@@ -165,6 +165,13 @@ export const courseQueries = {
                 queryKey: ['course', 'invite-link', courseId],
                 queryFn: () => getCourseInviteLink(courseId as string),
                 enabled: !!courseId,
+              }),
+      courseInviteStatus: (courseId: string | null, linkId: string | null) =>
+              queryOptions({
+                queryKey: ['course', 'invite-status', courseId, linkId],
+                queryFn: () => getCourseInviteStatus(courseId as string, linkId as string),
+                enabled: Boolean(courseId && linkId),
+                retry: false,
               }),
       studentGroups: (courseId: string | null) =>
               queryOptions({

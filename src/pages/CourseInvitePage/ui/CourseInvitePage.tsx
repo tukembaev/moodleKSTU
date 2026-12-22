@@ -41,6 +41,7 @@ const CourseInvitePage = () => {
   const inviteLinkId = useHiddenId("inviteLinkId");
   const [joining, setJoining] = useState(false);
   const [alreadyMember, setAlreadyMember] = useState(false);
+  const [inviteExpired, setInviteExpired] = useState(false);
 
   useEffect(() => {
     const parsed = parseCourseInviteIds(
@@ -83,13 +84,32 @@ const CourseInvitePage = () => {
     retry: false,
   });
 
+  const {
+    data: inviteStatus,
+    isLoading: inviteStatusLoading,
+    isError: inviteStatusError,
+  } = useQuery({
+    ...courseQueries.courseInviteStatus(
+      inviteCourseId || null,
+      inviteLinkId || null
+    ),
+    enabled: Boolean(inviteCourseId && inviteLinkId) && isAuthenticated,
+  });
+
   const isMember =
     alreadyMember ||
     Boolean(myCourses?.some((item) => item.id === inviteCourseId));
   const archived = isCourseArchived(course);
+  const inviteInvalid =
+    inviteExpired ||
+    (Boolean(inviteLinkId) &&
+      !inviteStatusError &&
+      inviteStatus != null &&
+      !inviteStatus.valid);
 
   const courseName =
     course?.discipline_name ||
+    inviteStatus?.discipline_name ||
     myCourses?.find((item) => item.id === inviteCourseId)?.discipline_name ||
     "";
 
@@ -121,6 +141,10 @@ const CourseInvitePage = () => {
       toast.error(t("Этот курс находится в архиве"));
       return;
     }
+    if (inviteInvalid) {
+      toast.error(t("Ссылка для регистрации недействительна или устарела."));
+      return;
+    }
     setJoining(true);
     try {
       await joinCourseByInvite({
@@ -143,6 +167,9 @@ const CourseInvitePage = () => {
       if (message === "Вы уже состоите в этом курсе") {
         setAlreadyMember(true);
       }
+      if (message.includes("недействительна или устарела")) {
+        setInviteExpired(true);
+      }
       toast.error(message);
     } finally {
       setJoining(false);
@@ -163,18 +190,20 @@ const CourseInvitePage = () => {
           courseName,
         })
       : t("Курс находится в архиве и больше недоступен.")
-    : isMember
-      ? courseName
-        ? t("Вы уже состоите в курсе «{{courseName}}».", { courseName })
-        : t("Вы уже состоите в этом курсе.")
-      : courseName
-        ? t(
-            "Вас пригласили вступить на курс «{{courseName}}». Нажмите «Присоединиться», чтобы отправить заявку.",
-            { courseName }
-          )
-        : t(
-            "Вас пригласили вступить на курс. Нажмите «Присоединиться», чтобы отправить заявку."
-          );
+    : inviteInvalid
+      ? t("Ссылка для регистрации недействительна или устарела.")
+      : isMember
+        ? courseName
+          ? t("Вы уже состоите в курсе «{{courseName}}».", { courseName })
+          : t("Вы уже состоите в этом курсе.")
+        : courseName
+          ? t(
+              "Вас пригласили вступить на курс «{{courseName}}». Нажмите «Присоединиться», чтобы отправить заявку.",
+              { courseName }
+            )
+          : t(
+              "Вас пригласили вступить на курс. Нажмите «Присоединиться», чтобы отправить заявку."
+            );
 
   return (
     <div className="flex min-h-full items-center justify-center py-8">
@@ -183,13 +212,19 @@ const CourseInvitePage = () => {
           <CardTitle className="text-2xl">{t("Приглашение на курс")}</CardTitle>
           <CardDescription>{description}</CardDescription>
         </CardHeader>
-        {coursesLoading ? (
+        {coursesLoading || inviteStatusLoading ? (
           <CardContent className="flex justify-center py-6">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
           </CardContent>
+        ) : inviteInvalid ? (
+          <CardContent>
+            <p className="text-sm text-muted-foreground">
+              {t("Попросите преподавателя создать новое приглашение.")}
+            </p>
+          </CardContent>
         ) : null}
         <CardFooter className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          {archived ? (
+          {archived || inviteInvalid ? (
             <Button variant="outline" onClick={goToCourses}>
               {t("К курсам")}
             </Button>
@@ -202,10 +237,16 @@ const CourseInvitePage = () => {
               {t("К курсам")}
             </Button>
           )}
-          {!archived && (
+          {!archived && !inviteInvalid && (
             <Button
               onClick={isMember ? undefined : onJoin}
-              disabled={isMember || joining || !inviteLinkId || coursesLoading}
+              disabled={
+                isMember ||
+                joining ||
+                !inviteLinkId ||
+                coursesLoading ||
+                inviteStatusLoading
+              }
             >
               {isMember
                 ? t("Вы уже состоите")

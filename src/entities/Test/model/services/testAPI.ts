@@ -1,3 +1,4 @@
+import axios from "axios";
 import $api_edu from "shared/api/api_edu";
 import {
   getTestMinPoints,
@@ -73,12 +74,29 @@ export const updateTestWithFormData = async (id: string, formData: FormData): Pr
   return response.data;
 };
 
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const isNetworkSubmitError = (error: unknown) =>
+  axios.isAxiosError(error) && !error.response;
+
 export const submitTestAnswers = async (
   testId: string,
   data: TestSubmissionPayload
 ): Promise<TestSubmissionResponse> => {
-  const response = await $api_edu.post(`tests/${testId}/submit/`, data);
-  return response.data;
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const response = await $api_edu.post(`tests/${testId}/submit/`, data);
+      return response.data;
+    } catch (error) {
+      lastError = error;
+      if (!isNetworkSubmitError(error) || attempt === 2) {
+        throw error;
+      }
+      await wait(400 * (attempt + 1));
+    }
+  }
+  throw lastError;
 };
 
 export interface AttachTestToCoursePayload {

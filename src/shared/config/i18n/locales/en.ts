@@ -447,6 +447,8 @@ export const en: Record<string, string> = {
   "Выберите ответ, чтобы продолжить.": "Select an answer to continue.",
   "Что сдавать и что скоро откроется": "What to submit and what opens soon",
   "Недействительная ссылка приглашения": "Invalid invitation link",
+  "Ссылка для регистрации недействительна или устарела.": "This invitation link is invalid or has expired.",
+  "Попросите преподавателя создать новое приглашение.": "Ask the teacher to create a new invitation.",
   "Найдите курс, преподавателя или файл": "Find a course, teacher, or file",
   "Ответьте на все обязательные вопросы": "Answer all required questions",
   "По этому курсу сейчас нечего сдавать": "Nothing to submit for this course right now",

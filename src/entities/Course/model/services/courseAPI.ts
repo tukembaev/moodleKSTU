@@ -21,7 +21,7 @@ import {
 } from "entities/Course/lib/courseFeed";
 import { normalizeThemeDiscussion } from "entities/Course/lib/themeDiscussion";
 import { isThemeSubmissionLockedBySchedule } from "entities/Course/lib/themeStudentAccess";
-import { Course, CourseAllMaterials, CourseAnnouncement, CourseFeedItem, CourseFeedQuery, CourseInviteLink, CourseMaterialFile, CourseMaterials, CourseModulesResponse, CourseStream, CourseStudentGroup, CreateAnnouncementPayload, CreateCourseInvitePayload, FeedItem, FileAnswer, isCourseArchived, MySubmissionsResponse, RegisterToCoursePayload, StudentsAnswers, TablePerfomance, ThemeFaq, UpdateAnnouncementPayload, WeekTheme } from "../types/course";
+import { Course, CourseAllMaterials, CourseAnnouncement, CourseFeedItem, CourseFeedQuery, CourseInviteLink, CourseInviteStatus, CourseMaterialFile, CourseMaterials, CourseModulesResponse, CourseStream, CourseStudentGroup, CreateAnnouncementPayload, CreateCourseInvitePayload, FeedItem, FileAnswer, isCourseArchived, MySubmissionsResponse, RegisterToCoursePayload, StudentsAnswers, TablePerfomance, ThemeFaq, UpdateAnnouncementPayload, WeekTheme } from "../types/course";
 import { normalizeListedTest, Test } from "entities/Test/model/types/test";
 
 
@@ -483,6 +483,22 @@ function normalizeCourseInvite(
     link_id: linkId || undefined,
   };
 }
+
+export const getCourseInviteStatus = async (
+  courseId: string,
+  linkId: string
+): Promise<CourseInviteStatus> => {
+  const response = await $api_edu.get(`course-invite/${courseId}/${linkId}/`);
+  const data = response.data as Partial<CourseInviteStatus>;
+  return {
+    valid: Boolean(data.valid),
+    course_id: typeof data.course_id === "string" ? data.course_id : courseId,
+    link_id: typeof data.link_id === "string" ? data.link_id : linkId,
+    discipline_name:
+      typeof data.discipline_name === "string" ? data.discipline_name : "",
+    detail: typeof data.detail === "string" ? data.detail : null,
+  };
+};
 
 export const getCourseInviteLink = async (
   courseId: string

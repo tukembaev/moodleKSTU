@@ -61,6 +61,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Timer } from "./Timer";
 import axios from "axios";
 import { toast } from "sonner";
+import { apiErrorDetail } from "entities/Course/lib/apiErrorDetail";
 
 const collectAnswers = (
   form: HTMLFormElement,
@@ -192,11 +193,14 @@ const QuizTestPage = () => {
       } catch (err) {
         startedRef.current = false;
         setSubmitFailed(true);
-        const apiMessage = axios.isAxiosError(err)
-          ? err.response?.data?.error || err.response?.data?.message
-          : null;
+        const networkFailed = axios.isAxiosError(err) && !err.response;
         toast.error(
-          apiMessage || t("Произошла ошибка при отправке ответов. Пожалуйста, попробуйте снова.")
+          networkFailed
+            ? t("Нет соединения, попробуйте ещё раз")
+            : apiErrorDetail(
+                err,
+                t("Произошла ошибка при отправке ответов. Пожалуйста, попробуйте снова.")
+              )
         );
         setIsSubmitting(false);
         setIsSubmitted(false);
