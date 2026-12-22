@@ -66,6 +66,8 @@ export async function getAllBugReportDetails(): Promise<BugReportDetail[]> {
         request_headers: {},
         response_headers: {},
         error_message: "",
+        people_count: item.people_count ?? 1,
+        people: item.people ?? [],
       };
     }
   });

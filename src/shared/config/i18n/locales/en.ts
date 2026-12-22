@@ -1599,6 +1599,10 @@ export const en: Record<string, string> = {
   "Что сломалось у пользователей при создании и изменении":
     "What failed for users while creating or editing",
   ФИО: "Name",
+  Людей: "People",
+  "Кто столкнулся": "Who hit this",
+  "Первый раз": "First seen",
+  "Последний раз": "Last seen",
   Дата: "Date",
   Метод: "Method",
   Адрес: "Address",

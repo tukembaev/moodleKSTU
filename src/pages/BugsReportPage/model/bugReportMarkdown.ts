@@ -1,4 +1,4 @@
-import { BugReportDetail } from "./types";
+import { BugReportDetail, reportPeopleCount } from "./types";
 
 interface BugGroup {
   method: string;
@@ -9,6 +9,8 @@ interface BugGroup {
   request: unknown;
   response: unknown;
   count: number;
+  peopleCount: number;
+  names: string[];
   firstAt: string;
   lastAt: string;
 }
@@ -71,11 +73,20 @@ function groupReports(reports: BugReportDetail[]): BugGroup[] {
       stable(report.request_body),
       stable(report.response_body),
     ].join("\n");
+    const names = (report.people ?? [])
+      .map((person) => person.full_name.trim())
+      .filter(Boolean);
+    if (names.length === 0 && report.full_name) names.push(report.full_name);
+    const seenAt = report.last_seen_at || report.created_at;
     const existing = groups.get(key);
     if (existing) {
       existing.count += 1;
+      existing.peopleCount += reportPeopleCount(report);
+      names.forEach((name) => {
+        if (!existing.names.includes(name)) existing.names.push(name);
+      });
       if (report.created_at < existing.firstAt) existing.firstAt = report.created_at;
-      if (report.created_at > existing.lastAt) existing.lastAt = report.created_at;
+      if (seenAt > existing.lastAt) existing.lastAt = seenAt;
       if (!existing.page && report.page_url) existing.page = report.page_url;
       continue;
     }
@@ -88,8 +99,10 @@ function groupReports(reports: BugReportDetail[]): BugGroup[] {
       request: report.request_body,
       response: report.response_body,
       count: 1,
+      peopleCount: reportPeopleCount(report),
+      names,
       firstAt: report.created_at,
-      lastAt: report.created_at,
+      lastAt: seenAt,
     });
   }
   return [...groups.values()];
@@ -101,7 +114,7 @@ export function bugReportsToMarkdown(reports: BugReportDetail[], exportedAt = ne
   const lines: string[] = [
     "# LMS bug reports",
     "",
-    "Fix every section below. Identical failures (same method, path, status, message, request and response) are merged.",
+    "Fix every section below. Identical failures (same method, path, status, message, request and response) are merged. people is how many users hit this error.",
     "",
     `- exported: ${exportedAt.toISOString().slice(0, 16).replace("T", " ")} UTC`,
     `- reports: ${reports.length}`,
@@ -117,7 +130,8 @@ export function bugReportsToMarkdown(reports: BugReportDetail[], exportedAt = ne
         : `${stamp(group.firstAt)} — ${stamp(group.lastAt)}`;
     lines.push(`## ${index + 1}. ${group.method} ${group.path}`);
     lines.push(`- status: ${status}`);
-    lines.push(`- count: ${group.count}`);
+    lines.push(`- people: ${group.peopleCount}`);
+    if (group.names.length > 0) lines.push(`- names: ${group.names.join(", ")}`);
     lines.push(`- when: ${when}`);
     if (group.page) lines.push(`- page: ${group.page}`);
     if (group.error) lines.push(`- error: ${group.error}`);

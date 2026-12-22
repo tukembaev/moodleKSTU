@@ -46,7 +46,12 @@ import {
   markBugReportRead,
 } from "../model/bugReportAPI";
 import { bugReportsToMarkdown, downloadTextFile } from "../model/bugReportMarkdown";
-import { BugReportDetail } from "../model/types";
+import {
+  BugReportDetail,
+  reportPeopleCount,
+  reportPeopleNames,
+  reportWhen,
+} from "../model/types";
 
 const listKey = (query: string, page: number) => ["bug-reports", query, page] as const;
 
@@ -150,7 +155,9 @@ function ReportSheet({
       <Sheet open={Boolean(id)} onOpenChange={(open) => !open && onClose()}>
         <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
           <SheetHeader>
-            <SheetTitle>{detail?.full_name || t("Ошибки")}</SheetTitle>
+            <SheetTitle>
+              {detail ? reportPeopleNames(detail) || t("Ошибки") : t("Ошибки")}
+            </SheetTitle>
             <SheetDescription>
               {detail
                 ? `${detail.method} ${detail.path}`
@@ -225,14 +232,40 @@ function ReportBody({
     <div className="flex flex-col gap-4 px-4 pb-2">
       <dl className="grid grid-cols-2 gap-2 text-sm">
         <div>
-          <dt className="text-muted-foreground">{t("Дата")}</dt>
+          <dt className="text-muted-foreground">{t("Первый раз")}</dt>
           <dd>{formatWhen(detail.created_at, language)}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground">{t("Последний раз")}</dt>
+          <dd>{formatWhen(reportWhen(detail), language)}</dd>
         </div>
         <div>
           <dt className="text-muted-foreground">{t("Код")}</dt>
           <dd>{detail.status_code ?? t("Сеть")}</dd>
         </div>
+        <div>
+          <dt className="text-muted-foreground">{t("Людей")}</dt>
+          <dd>{reportPeopleCount(detail)}</dd>
+        </div>
       </dl>
+      <div className="text-sm">
+        <p className="text-muted-foreground">{t("Кто столкнулся")}</p>
+        {(detail.people ?? []).length > 0 ? (
+          <ul className="mt-1 flex flex-col gap-1">
+            {(detail.people ?? []).map((person) => (
+              <li key={`${person.full_name}-${person.created_at}`}>
+                {person.full_name || "—"}
+                <span className="text-muted-foreground">
+                  {" "}
+                  · {formatWhen(person.last_seen_at, language)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>{detail.full_name || "—"}</p>
+        )}
+      </div>
       {detail.page_url && (
         <div className="text-sm">
           <p className="text-muted-foreground">{t("Страница")}</p>
@@ -439,6 +472,7 @@ const BugsReportPage = () => {
                 />
               </TableHead>
               <TableHead>{t("ФИО")}</TableHead>
+              <TableHead>{t("Людей")}</TableHead>
               <TableHead>{t("Дата")}</TableHead>
               <TableHead>{t("Метод")}</TableHead>
               <TableHead>{t("Адрес")}</TableHead>
@@ -448,14 +482,14 @@ const BugsReportPage = () => {
           <TableBody>
             {reports.isLoading && (
               <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
+                <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
                   <Loader2 className="mx-auto size-5 animate-spin" />
                 </TableCell>
               </TableRow>
             )}
             {!reports.isLoading && rows.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
+                <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
                   {t("Ошибок пока нет")}
                 </TableCell>
               </TableRow>
@@ -473,16 +507,19 @@ const BugsReportPage = () => {
                     aria-label={t("Выбрать")}
                   />
                 </TableCell>
-                <TableCell className={cn(!row.is_read && "font-semibold")}>
+                <TableCell className={cn("max-w-[280px]", !row.is_read && "font-semibold")}>
                   <span className="inline-flex items-center gap-2">
                     {!row.is_read && (
                       <span className="size-2 shrink-0 rounded-full bg-primary" aria-hidden />
                     )}
-                    {row.full_name || "—"}
+                    <span className="truncate" title={reportPeopleNames(row) || undefined}>
+                      {reportPeopleNames(row) || "—"}
+                    </span>
                   </span>
                 </TableCell>
+                <TableCell>{reportPeopleCount(row)}</TableCell>
                 <TableCell className="whitespace-nowrap">
-                  {formatWhen(row.created_at, i18n.language)}
+                  {formatWhen(reportWhen(row), i18n.language)}
                 </TableCell>
                 <TableCell>
                   <Badge variant="outline">{row.method}</Badge>
